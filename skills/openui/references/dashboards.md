@@ -9,7 +9,7 @@ Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev
 1. **Set up:** the server defines dashboards once with a component library, a model, and data tools.
 2. **Generate:** the agent's `create_dashboard` tool calls `dashboards.create()`. It returns a response right away, and the agent returns it as the tool result.
 3. **Render:** the chat passes the tool result to `LiveArtifactRenderer`, which shows the dashboard as it's built.
-4. **Load data:** each time the dashboard opens, the renderer sends its queries to an interpreter route on the app's server. The route runs the data tools, and generated scripts run in OpenUI's JS interpreter with secure execution.
+4. **Load data:** each time the dashboard opens, the renderer sends its queries to an interpreter route on the app's server. The route runs the data tools, and generated scripts run in OpenUI's JS interpreter, which has no network or file access.
 5. **Edit:** the agent's `edit_dashboard` tool calls `dashboards.edit()` with the dashboard's id. Only the parts the prompt describes change.
 6. **Read:** the agent's `get_dashboard` tool calls `dashboards.get()` to see what a dashboard shows before explaining or changing it.
 
@@ -45,7 +45,7 @@ export const openui = new OpenUIClient(); // reads THESYS_API_KEY
 
 export const dashboards = openui.defineDashboard({
   library: spec,
-  model: "anthropic/claude-sonnet-5.5",
+  model: "google/gemini-4-neon",
   tools: dataTools,
   promptOptions: {
     preamble: "You build dashboards about the store's orders, customers, and refunds.",
@@ -56,7 +56,7 @@ export const dashboards = openui.defineDashboard({
 ```
 
 - `library`: the library's JSON spec. `tools`, `mcp`, or both are required.
-- `model`: `provider/model`. Use `anthropic/claude-sonnet-5.5`, which builds the best dashboards, unless the user picks another. See https://www.openui.com/docs/gateway/models.
+- `model`: `provider/model`. Use `google/gemini-4-neon`, the recommended dashboard model, unless the user picks another. See https://www.openui.com/docs/gateway/models.
 - `preamble`: describe the domain. Keep the library's `examples` and `additionalRules` unless the user wants a different style.
 - `OpenUIClient` also takes `apiKey`, `baseUrl`, and `appId` (separates apps that share one key). Dashboards belong to the client's app: a client without `appId` only reaches dashboards made without one, so keep `appId` once users have dashboards made with it.
 
@@ -111,7 +111,7 @@ export const dataTools: Record<string, DataTool<Context>> = {
 };
 ```
 
-- `output` is a static example the model reads to bind components to fields. Match the real shape exactly. Defining dashboards never calls a tool.
+- `output` is an example the model reads to plan its queries and bind components to fields. Match the real shape exactly. While building, the model also calls the tools with the creator's `context` to see real data, and the results go to the model provider.
 - Read arguments leniently: an unpicked filter arrives as `""` or `null`. Treat it as unset, and clamp limits instead of rejecting them.
 - Scope data with `context`, which `execute` receives unchanged from the interpreter route.
 - Return only what the dashboard shows: results go to the browser as is.
@@ -301,7 +301,7 @@ const { artifacts, isLoading, error, hasMore, loadMore, refresh } = useArtifactL
 });
 ```
 
-Each item has `id`, `title`, `type`, `updatedAt`, `pinned` (by this user), `isOwner`, and `isEditable`; editors also get `shares`. The list holds the user's own dashboards and the ones shared with them: `isOwner: true` keeps only theirs, `false` only shared ones. Open one with `<LiveArtifactRenderer id={id} … />`. A dashboard joins the list once generation finishes; call `refresh` when a renderer's `isStreaming` turns false to show it right away. Pins are per user.
+Each item has `id`, `title`, `type`, `updatedAt`, `pinned` (by this user), `isOwner`, and `isEditable`; editors also get `shares`. The list holds the user's own dashboards and the ones shared with them: `isOwner: true` keeps only theirs, `false` only shared ones. Open one with `<LiveArtifactRenderer id={id} … />`. A dashboard joins the list as soon as its build starts; call `refresh` when the renderer for a new dashboard mounts to show it right away. If the build fails, the dashboard is deleted and leaves the list on the next refresh. Pins are per user.
 
 Actions have their own hooks, each returning `isPending` and `error` for its last call:
 
@@ -382,6 +382,7 @@ The model writes both from the prompt. Ask for them in the `create_dashboard` pr
 - **Give the agent `dashboards.get()`, never `openui.artifacts`.** The model picks the id, so its reads must run as the signed-in user. `openui.artifacts` without a `userId` reads any dashboard in the org.
 - **A dashboard always has a user.** `create`, `edit`, `get`, and the interpreter refuse a context without `userId`. OpenUI Cloud answers a dashboard request from the API key alone with 400 `needs_user`.
 - **Treat the `create` and `edit` response as opaque.** Return it unchanged as the tool result, and pass it unchanged to `LiveArtifactRenderer`. Don't parse it or build it by hand.
+- **One edit at a time.** While a dashboard is being created or edited, `edit` throws `OpenUIApiError` with status 409; it isn't queued. Return the error's message to the model so it can ask the user to try again.
 - **Use one library on both sides.** The spec passed to `defineDashboard` and the `library` passed to the renderer must come from the same library and version. Regenerate the spec after changing the library.
 - **Keep `THESYS_API_KEY` on the server.** The browser uses only the frontend token. The user creates the key (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
 - **Keep numbers out of prompts.** Dashboards load data through tools; numbers in a prompt go stale.
