@@ -23,7 +23,7 @@ When the user has no app yet, scaffold the dashboards example:
 npx @openuidev/cli@latest create --example assistant-ui-dashboards
 ```
 
-It builds a chat app whose agent creates dashboards about npm packages and GitHub repositories. Have the user add the API key as in [new-app.md](new-app.md#3-have-the-user-add-the-api-key), then replace the example's data tools, `preamble`, and agent system prompt with the user's domain.
+It builds a chat app whose agent creates dashboards about npm packages and GitHub repositories. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-have-the-user-add-the-api-key), then replace the example's data tools, `preamble`, and agent system prompt with the user's domain.
 
 ## Add dashboards to an existing app
 
@@ -262,7 +262,7 @@ export function dashboardTools(context: { userId: string; groupIds?: string[] })
 }
 ```
 
-Build the tools per request with the signed-in user: `dashboardTools({ userId: session.user.id, groupIds: session.user.teamIds })`. Where the framework can't stream tool output, drop `stream: true` and return the one response: it arrives once the dashboard starts generating, after the model has checked the data, and doesn't report a later failure. With the OpenAI SDK, declare the same three function tools and, for each call, push `{ role: "tool", tool_call_id, content: await dashboards.create(...) }` (or `edit`; for `get`, the picked fields as JSON). Keep the agent's existing model and tools.
+Build the tools per request with the signed-in user: `dashboardTools({ userId: session.user.id, groupIds: session.user.teamIds })`. Where the framework can't stream tool output, drop `stream: true` and return the one response: it arrives once the dashboard starts generating, after the model has checked the data, and doesn't report a later failure. With the OpenAI SDK, declare the same three function tools and, for each call, push `{ role: "tool", tool_call_id, content: await dashboards.create(...) }` (or `edit`; for `get`, the picked fields as JSON). Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
 
 `dashboards.get()` reads as the user in `context`: a dashboard they can't open throws `OpenUIApiError` with status 404. Return only what the model needs; the full dashboard also lists its shares.
 
