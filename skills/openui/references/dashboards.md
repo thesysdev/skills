@@ -45,7 +45,7 @@ export const openui = new OpenUIClient(); // reads THESYS_API_KEY
 
 export const dashboards = openui.defineDashboard({
   library: spec,
-  model: "google/gemini-4-neon",
+  model: "google/gemini-4-neon-free",
   tools: dataTools,
   promptOptions: {
     preamble: "You build dashboards about the store's orders, customers, and refunds.",
@@ -56,7 +56,7 @@ export const dashboards = openui.defineDashboard({
 ```
 
 - `library`: the library's JSON spec. `tools`, `mcp`, or both are required.
-- `model`: `provider/model`. Use `google/gemini-4-neon`, the recommended dashboard model, unless the user picks another. See https://www.openui.com/docs/gateway/models.
+- `model`: `provider/model`. Use `google/gemini-4-neon-free`, the recommended dashboard model, unless the user picks another. See https://www.openui.com/docs/gateway/models.
 - `preamble`: describe the domain. Keep the library's `examples` and `additionalRules` unless the user wants a different style.
 - `maxToolRounds`: how many rounds of tool calls the model may make before it must write the dashboard. Default on OpenUI Cloud: 20. With `0` the model calls no data tool directly, but still saves and runs its scripts.
 - `reasoningEffort`: how much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.
