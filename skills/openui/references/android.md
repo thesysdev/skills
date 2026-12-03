@@ -40,7 +40,7 @@ openui { library = "AppLibrary" }               // the library openuiExportSpec 
 - Instead of `mavenLocal()`, `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/folder` publishes to a folder you add as `maven { url = uri("/path/to/folder") }`.
 - Add no KSP plugin line and no `openui` or `openui-ksp` dependency: the plugin adds them at its own version.
 - The SDK README lists the only supported Gradle, Kotlin, AGP, KSP, Compose, and SDK levels (minSdk 26, JDK 17). Check the project against it before upgrading anything.
-- Compose: use AndroidX Compose 1.12.1 or later, or a Compose BOM that includes it. Do not add `org.jetbrains.compose` artifacts; the SDK's Compose Multiplatform 1.12.2 dependency resolves to AndroidX Compose 1.12 on Android.
+- Compose: use AndroidX Compose 1.12.1 or later, or a Compose BOM that includes it. The SDK's Compose 1.12.2 dependency is AndroidX Compose 1.12 on Android.
 - Tell the user the install is local until the artifacts are published.
 
 ## 2. Define the library
