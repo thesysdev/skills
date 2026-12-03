@@ -1,0 +1,520 @@
+# Render OpenUI in a Jetpack Compose app (Android)
+
+Use this when the app is native Android with Jetpack Compose: a `build.gradle(.kts)` project. The OpenUI Kotlin SDK parses OpenUI Lang while it streams and draws it with the app's own composables. It follows `@openuidev/react-lang` 1.2. It ships no components, no theme, no chat UI, and no prompt builder: the app defines the library, the backend builds the prompt from the library's exported spec, and the app streams each assistant message into an `OpenUIView`.
+
+## Before acting
+
+1. Read `settings.gradle.kts`, the app module's `build.gradle.kts`, and the version catalog. Note the OpenUI plugin version, and the Kotlin, Compose, AGP, and KSP versions.
+2. Read the SDK source for that version, which wins over this guide: `packages/kotlin-lang/README.md` and `openui/src/main/kotlin/**/api/` in https://github.com/thesysdev/openui, or the sources jar in the local Maven repository. If they disagree with this guide, follow the code and tell the user.
+3. Use only public API. Never opt in to `@OpenUIInternalApi`, and never build components with `OpenUIComponentDefinition` by hand.
+
+## 1. Install
+
+| Artifact | What |
+| --- | --- |
+| `com.openui:openui` | The Compose runtime: rendering, state, queries, actions, forms |
+| `com.openui:openui-ksp` | The KSP processor (build time only) |
+| `com.openui:openui-lang` | Parser and headless runtime, Kotlin stdlib only |
+| plugin `com.openui` | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
+
+**Not published yet.** Maven Central and the Gradle Plugin Portal come later. Until then, publish from a clone to the local Maven repository:
+
+```sh
+cd packages/kotlin-lang
+./gradlew publishToMavenLocal
+```
+
+Add `mavenLocal()` to both `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then:
+
+```kotlin
+// app/build.gradle.kts
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")   // required
+    id("com.openui") version "0.0.1"
+}
+openui { library = "AppLibrary" }               // the library openuiExportSpec writes
+```
+
+- Coordinates: Maven group `com.openui`, plugin id `com.openui`, version `0.0.1`. Packages: `com.openui.annotations` (annotations), `com.openui.compose` (runtime), `com.openui.lang` (parser).
+- Instead of `mavenLocal()`, `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/folder` publishes to a folder you add as `maven { url = uri("/path/to/folder") }`.
+- Add no KSP plugin line and no `openui` or `openui-ksp` dependency: the plugin adds them at its own version.
+- The SDK README lists the only supported Gradle, Kotlin, AGP, KSP, Compose, and SDK levels (minSdk 26, JDK 17). Check the project against it before upgrading anything.
+- Tell the user the install is local until the artifacts are published.
+
+## 2. Define the library
+
+Annotate declarations; the processor generates one value for each, which you register. Annotations are in `com.openui.annotations`, the rest in `com.openui.compose`.
+
+| You write | Generated | The model writes |
+| --- | --- | --- |
+| `@OpenUIComponent @Composable fun FlightCard(...)` | `FlightCardComponent` | `FlightCard("LHR", ...)` |
+| `@OpenUIModel data class Series(...)` | `SeriesModel` | `Series("a", [1])` |
+| `@OpenUIAction data class CopyToClipboard(...)` | `CopyToClipboardAction` | `@CopyToClipboard("x")` |
+| `@OpenUIFunction fun formatPrice(...): String` | `FormatPriceFunction` | `@FormatPrice(9.5, "EUR")` |
+| `@OpenUITool data class SearchFlights(...)` | `SearchFlightsTool` | `Query("search_flights", {...}, [])` |
+| the Gradle module `:app` | `AppOpenUI`: all of the above | |
+
+A component's parameters, in order, are its props. The KDoc summary describes it; `@param x text` describes a prop. `modifier: Modifier` is the only non-prop parameter.
+
+```kotlin
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.openui.annotations.OpenUIComponent
+import com.openui.compose.OpenUIActionPlan
+
+enum class Cabin { economy, business }
+
+/** One flight result. price is in the currency's major unit. @param onBook what booking this flight does */
+@OpenUIComponent @Composable
+fun FlightCard(
+    from: String,
+    to: String,
+    price: Double? = null,
+    cabin: Cabin = Cabin.economy,
+    onBook: OpenUIActionPlan? = null,
+    modifier: Modifier = Modifier,
+) {
+    Text("$from → $to", modifier.clickable(enabled = onBook != null) { onBook?.invoke() })
+}
+
+/** A screen of results. Put every result in flights. */
+@OpenUIComponent @Composable
+fun Screen(title: String, flights: List<FlightCardComponent>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        flights.forEach { it() }
+    }
+}
+```
+
+| Kotlin | The model sees |
+| --- | --- |
+| `String`, `Boolean`, `Int`, `Long`, `Double` | `string`, `boolean`, `number` |
+| `x: T? = null`, `x: T = <constant>` | `x?: T` (with the schema default) |
+| `enum class Cabin { economy, business }` | `"economy" \| "business"` (entry names) |
+| `List<T>`, `Map<String, T>` | `T[]`, `Record<string, T>` |
+| plain `data class ImageRef(val src: String, val alt: String? = null)` | `{src: string, alt?: string}` |
+| `List<FlightCardComponent>`, `List<Series>` | `FlightCard[]`, `Series[]` (those only; a root that mixes kinds takes `OpenUIChildren`) |
+| `OpenUIChildren`, `OpenUIValue` | `any[]`, `any` |
+| `OpenUIActionPlan? = null`, `OpenUIBinding<Int>`, `OpenUIRules? = null` | `ActionExpression`, `$binding<number>`, a rules object |
+| a `sealed interface` | a union, cases in declaration order |
+
+- **Unions:** each case is a `@JvmInline value class` (a component handle or a value), a data class, or a `data object` literal. The first case that fits wins; `when` is exhaustive.
+
+  ```kotlin
+  sealed interface Leading {
+      @JvmInline value class Label(val v: String) : Leading
+      @JvmInline value class Card(val v: FlightCardComponent) : Leading
+  }
+  ```
+
+- **Names:** `@OpenUIName("x")` sets the name the model sees on a component, model, action, function, tool, parameter (`@OpenUIName("in") val inside: String`), or enum entry (`@OpenUIName("premium-economy") premiumEconomy`). On an enum, sealed interface, or data class it prints by name with its schema in `$defs`.
+- **Previews and tests:** `FlightCardComponent.preview("LHR", "CDG")`, `OpenUIBinding.preview(3)`, `OpenUIActionPlan.preview { }`, `OpenUIChildren.preview({ ... })`.
+- **The handle:** `XComponent` holds the props as typed fields; `invoke()` draws it. Equal props give equal handles, so composables skip. Do not mutate a list after passing it.
+- **Required props:** a component whose required prop is missing or `null` is dropped; one whose required prop is a `$variable` or query result without a value yet draws nothing until it arrives. Make a prop optional when the view should show before it is written.
+- **Runtime values** of the wrong type (`$var`, query result) are not reported: a required prop then has no value, an optional one its default.
+- Suppress ktlint/detekt enum-naming warnings for OpenUI enums: entry names are wire values.
+
+### Models and unions, complete
+
+```kotlin
+/** One series of a chart. values align with the chart's labels. */
+@OpenUIModel data class Series(val name: String, val values: List<Double>)
+
+/** A line chart. labels are the x-axis categories, in order. */
+@OpenUIComponent @Composable
+fun LineChart(labels: List<String>, series: List<Series>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        series.forEach { s -> Text("${s.name}: ${s.values.joinToString()}") }   // draw with the app's chart library
+    }
+}
+
+data class ImageRef(val src: String, val alt: String? = null)
+
+/** What leads a row: a text, an image, or a flight. */
+@OpenUIName("Leading")
+sealed interface Leading {
+    @JvmInline value class Label(val v: String) : Leading
+    @JvmInline value class Image(val v: ImageRef) : Leading
+    @JvmInline value class Flight(val v: FlightCardComponent) : Leading
+}
+
+/** A list row. */
+@OpenUIComponent @Composable
+fun ListRow(leading: Leading, title: String, modifier: Modifier = Modifier) {
+    Row(modifier) {
+        when (leading) {
+            is Leading.Label -> Text(leading.v)
+            is Leading.Image -> AsyncImage(leading.v.src, leading.v.alt)   // the app's image loader
+            is Leading.Flight -> leading.v()
+        }
+        Text(title)
+    }
+}
+```
+
+The prompt lists `Series(name: string, values: number[])`, `LineChart(labels: string[], series: Series[])`, and `ListRow(leading: Leading, title: string)` with `Leading` defined once as `string | {src: string, alt?: string} | FlightCard`.
+
+- Register `SeriesModel` with the components. A model draws nothing; its parent reads its fields.
+- A union case is a `@JvmInline value class` holding one value (a component handle, a value, or another union, flattened), a data class (an object), or a `data object` (a literal, named with `@OpenUIName`). A case cannot hold null or itself.
+- A children list in a union is `Kids(val v: List<Node>)`, one per union, never `OpenUIChildren`.
+- When every case holds a component, `<Union>.invoke()` is generated.
+- Data class props may hold components and nested lists (`List<List<ButtonComponent>>`). Components cannot go in a map, in an object inside a list, or in an action, tool, or function param.
+
+### Children
+
+```kotlin
+@OpenUIComponent @Composable
+fun Section(title: String, children: OpenUIChildren, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        children.forEach { child ->
+            val tab = child.component(TabItemComponent)   // typed props, or null
+            if (tab != null) Text(tab.label) else child.Content()
+        }
+    }
+}
+```
+
+- `child.typeName` names the component; `child.value` is a non-component item as written.
+- `OpenUIRender(value)` draws an `OpenUIValue` as react-lang's `renderNode`. Tool results shaped like components stay data.
+- The SDK keys children by position, as React. Do not re-key them by a prop in a `LazyColumn`.
+
+## 3. Actions
+
+Call an `OpenUIActionPlan?` from the control: `onBook?.invoke()`. Steps run in order (`@ToAssistant`, `@OpenUrl`, `@Set`, `@Reset`, `@Run`, library actions); an unknown step is skipped.
+
+- `LocalOpenUITrigger.current(label, plan, validateForm = true, itemContext)` validates the enclosing form first and, with no plan, sends `label` as the next message. `itemContext` adds `Selected item: <JSON>` to `@ToAssistant` steps.
+- Presses also run while streaming, as in React. Disable controls with `LocalOpenUIIsStreaming.current`.
+
+A library action is a data class:
+
+```kotlin
+/** Copy text to the clipboard. */
+@OpenUIAction data class CopyToClipboard(val text: String)
+
+val appActions = openUIActions { on(CopyToClipboardAction) { clipboard.setText(it.text) } }
+```
+
+A handled action skips `onAction`. Everything else arrives as a closed `OpenUIActionEvent`:
+
+```kotlin
+onAction = { event ->
+    when (event) {
+        // formState is an OpenUIState? ({form: {field: {value}}}); send its toJson()
+        is OpenUIActionEvent.ContinueConversation -> vm.send(event.humanFriendlyMessage, event.formState?.toJson())
+        is OpenUIActionEvent.OpenUrl -> if (isTrusted(event.url)) uriHandler.openUri(event.url)   // url: String
+        is OpenUIActionEvent.Custom -> log(event.name, event.params)
+    }
+}
+```
+
+The renderer opens no link. `@OpenUrl` reaches the app only as `OpenUrl`, and only for http and https.
+
+## 4. Forms
+
+A field takes `name`, `rules: OpenUIRules? = null`, and a binding, and calls `rememberOpenUIField`, which returns an `OpenUIField<T>` (`value`, `error`, `enabled`, `focusChanged()`, `validate()`; also a `MutableState<T>`, so `var x by field` works). Read and write only the field, never the raw binding:
+
+```kotlin
+/** Passenger email. */
+@OpenUIComponent @Composable
+fun EmailField(name: String, rules: OpenUIRules? = null, value: OpenUIBinding<String?>, modifier: Modifier = Modifier) {
+    val field = rememberOpenUIField(name, value, rules)
+    OutlinedTextField(
+        field.value ?: "", { field.value = it },
+        modifier.onFocusChanged { field.focusChanged(it.isFocused) },
+        enabled = field.enabled,
+        isError = field.error != null,
+        supportingText = field.error?.let { { Text(it) } },
+    )
+}
+```
+
+- Rules: `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`, `maxLength`, `pattern`.
+- Pass every focus event; blur validates. Choice controls call `field.validate()` after each pick. One `rememberOpenUIField` per field.
+- A form component wraps its children in `OpenUIForm`; `submit` validates, then runs the action:
+
+```kotlin
+/** A booking form. Put the fields in fields. */
+@OpenUIComponent @Composable
+fun BookingForm(name: String, fields: OpenUIChildren, submitLabel: String = "Book", onSubmit: OpenUIActionPlan? = null, modifier: Modifier = Modifier) {
+    OpenUIForm(name) {
+        Column(modifier) {
+            fields.forEach { it.Content() }
+            Button(onClick = { submit(submitLabel, onSubmit) }, enabled = !LocalOpenUIIsStreaming.current) { Text(submitLabel) }
+        }
+    }
+}
+```
+
+### A Form and a Button, complete
+
+A generic form and a submit button the model can combine with any fields. Material owns `Button`, so name the functions differently and give the model the usual names with `@OpenUIName`:
+
+```kotlin
+/** A form. Put its fields and its submit Button in children. */
+@OpenUIName("Form")
+@OpenUIComponent @Composable
+fun AppForm(name: String, children: OpenUIChildren, modifier: Modifier = Modifier) {
+    OpenUIForm(name) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { children.forEach { it.Content() } }
+    }
+}
+
+/** A button. action runs on press; without one, the label is sent as the next message. */
+@OpenUIName("Button")
+@OpenUIComponent @Composable
+fun AppButton(label: String, action: OpenUIActionPlan? = null, modifier: Modifier = Modifier) {
+    val trigger = LocalOpenUITrigger.current
+    Button(
+        onClick = { trigger(label, action, validateForm = true) },   // validates the enclosing Form first
+        modifier = modifier,
+        enabled = !LocalOpenUIIsStreaming.current,
+    ) { Text(label) }
+}
+```
+
+The model writes `root = Form("booking", [EmailField("email", {required: true, email: true}), Button("Book", Action([@ToAssistant("Book it")]))])`. A press validates the form's fields, then reaches `onAction` as `ContinueConversation` with `formName` `"booking"` and the fields in `formState`.
+
+- A field registers with its form while it is shown; a field never composed is not validated.
+- Two-way values outside forms: `count: OpenUIBinding<Int>`, read and written through `count.value`.
+
+## 5. Functions and tools
+
+```kotlin
+/** Format an amount with its currency code. */
+@OpenUIFunction fun formatPrice(amount: Double, currency: String = "EUR"): String = "$currency $amount"
+```
+
+A function is pure and synchronous. A throw is a null result with `runtime-error`.
+
+```kotlin
+data class Flight(val id: String, val from: String, val to: String, val price: Double)
+
+/** Search flights between two airports. @property date YYYY-MM-DD */
+@OpenUITool data class SearchFlights(val from: String, val to: String, val date: String? = null) : OpenUITool.Returns<List<Flight>>
+
+val appTools = openUITools { on(SearchFlightsTool) { args -> api.searchFlights(args.from, args.to, args.date) } }
+```
+
+- The tool name is the class name in snake_case (`search_flights`) or `@OpenUIName`. `Returns<Unit>` has no result.
+- Handlers may suspend and run on the main thread, behind the app's own authentication. An exception is `tool-error`; an unanswered name is `tool-not-found` when the model calls it.
+- `OpenUIToolProvider { name, args -> ... }` plugs in a dynamic source (MCP). `tool("name") { }` answers by name but is not in the spec.
+- Queries run after the stream ends; while streaming they read null. Use string IDs: numbers lose precision above 2^53.
+
+## 6. Assemble the library
+
+```kotlin
+val AppLibrary = OpenUILibrary(
+    root = ScreenComponent,
+    components = listOf(ScreenComponent, FlightCardComponent, BookingFormComponent, EmailFieldComponent),
+    componentGroups = listOf(OpenUIGroup("Travel", listOf(ScreenComponent, FlightCardComponent), notes = listOf("- Show each result as a FlightCard."))),
+    functions = listOf(FormatPriceFunction),
+    actions = listOf(CopyToClipboardAction),
+    tools = listOf(SearchFlightsTool),
+)
+```
+
+- Or everything the module declares, in source order: `OpenUILibrary(AppOpenUI, root = ScreenComponent)`.
+- Register generated values only; `::FlightCard` and `Series::class` are rejected. Build it once, as a top-level `val`.
+- A duplicate name, a root not in `components`, or a group naming an unknown component throws `OpenUILibraryException` when built.
+- `baseLibrary.extend(components = ...)` adds to a library and keeps its root. It never replaces a name.
+
+## 7. Export the spec and build the prompt on the backend
+
+```sh
+./gradlew :app:openuiExportSpec   # writes app/build/openui/openui-spec.json
+```
+
+`-Popenui.specFile=<path>` sets the output path; `-Popenui.variant=<variant>` picks the Android variant. In CI, export and run `git diff --exit-code` on the committed copy. In code, the same JSON is `library.specJson`.
+
+The spec is lang-core's `LibrarySpec` plus `tools` (no key when there are none). The backend builds the prompt with `@openuidev/lang-core`:
+
+```ts
+import { readFileSync } from "node:fs";
+import { generateSystemPrompt } from "@openuidev/lang-core";
+
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({ library: spec, promptOptions: { tools: spec.tools ?? [] } });
+```
+
+- `promptOptions.tools` replaces the spec's tools. To add tools the backend runs, list both: `[...(spec.tools ?? []), ...serverTools]`.
+- Route the model call through Gateway; see [ios.md](ios.md#7-export-the-spec-and-build-the-prompt-on-the-backend) for a streaming route and [gateway.md](gateway.md) for models, BYOK, and storage. Keep API keys on the backend; the app never holds one.
+- Stream pure OpenUI Lang to the app as SSE `data:` frames (`{"delta": ...}`, then `{"done": true}`, or `{"error": ...}`). No prose, no code fences. If the backend runs its own tools, send `: keep-alive` while they run and hold back a round's text until it ends without a tool call.
+- Send history with assistant turns as their OpenUI Lang, and a press's `formState` with the next user turn.
+
+## 8. Render a streamed message
+
+One `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming = false` when the reply ends. The app owns the transport; for example, a ViewModel reading the backend's SSE with OkHttp:
+
+```kotlin
+data class ChatMessage(val id: String, val text: String, val isStreaming: Boolean, val savedState: String? = null)
+
+class ChatViewModel(private val http: OkHttpClient) : ViewModel() {
+    val messages = mutableStateListOf<ChatMessage>()
+
+    fun send(text: String, formState: String?) {
+        val reply = ChatMessage(id = UUID.randomUUID().toString(), text = "", isStreaming = true)
+        messages += reply
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                http.newCall(buildRequest(text, formState)).execute().use { res ->
+                    val source = res.body!!.source()
+                    while (true) {
+                        val line = source.readUtf8Line() ?: break
+                        if (!line.startsWith("data: ")) continue
+                        val delta = JSONObject(line.removePrefix("data: ")).optString("delta", "")
+                        if (delta.isNotEmpty()) withContext(Dispatchers.Main) { update(reply.id) { it.copy(text = it.text + delta) } }
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main + NonCancellable) { update(reply.id) { it.copy(isStreaming = false) } }
+            }
+        }
+    }
+
+    private fun update(id: String, change: (ChatMessage) -> ChatMessage) {
+        val i = messages.indexOfFirst { it.id == id }
+        if (i >= 0) messages[i] = change(messages[i])
+    }
+}
+```
+
+The message view:
+
+```kotlin
+@Composable
+fun AssistantMessage(message: ChatMessage, vm: ChatViewModel) {
+    val state = rememberOpenUIState(message.savedState)
+    OpenUIView(
+        message.text, message.isStreaming, AppLibrary,
+        state = state,
+        tools = appTools,
+        actions = appActions,
+        onAction = vm::handle,
+        onError = { errors -> vm.report(message.id, errors) },
+        onStateUpdate = { vm.saveState(message.id, state.toJson()) },
+    )
+}
+
+LazyColumn { items(messages, key = { it.id }) { AssistantMessage(it, vm) } }
+```
+
+- While streaming, controls are disabled, queries wait, and no errors are reported. Setting `isStreaming = false` runs queries and reports errors.
+- Text that extends the previous text parses incrementally, once per frame; other text (an edit, a regeneration) replaces it and keeps state and query results.
+- `tools`, `actions`, and lambdas may be built inline; the latest are used when they fire.
+
+### Loading and failure UI
+
+```kotlin
+OpenUIView(message.text, message.isStreaming, AppLibrary) {
+    Content()
+    if (query.errors.isNotEmpty()) Button(onClick = query::retry) { Text(if (query.isRetrying) "Retrying" else "Retry") }
+}
+```
+
+`Content()` is dimmed while a query loads and hidden after one fails. `DefaultContent()` is the default: a spinner while loading, defaults after a failure. Inside a component, `LocalOpenUIQuery.current` and `LocalOpenUIQueryLoading.current` give the same state.
+
+### Saved state
+
+- Keep one state per message: `rememberOpenUIState(message.savedState)` inside the message's item, with the `LazyColumn` keyed by message id. It survives recomposition, rotation, and process death, but a holder remembered next to the view leaves with it: a message scrolled away and back starts its runtime fresh (query results fetched again, a plan waiting on a mutation stopped), as React remounting a Renderer.
+- To keep a message's query and mutation results while it is scrolled away (and, from a ViewModel, across rotation), keep an `OpenUIStateHolder` per message in the ViewModel and `close()` it when the message is discarded; `addCloseable(holder)` closes it with the ViewModel:
+
+  ```kotlin
+  class ChatViewModel : ViewModel() {
+      private val holders = mutableMapOf<String, OpenUIStateHolder>()
+      fun stateFor(message: ChatMessage): OpenUIStateHolder =
+          holders.getOrPut(message.id) { OpenUIStateHolder(message.savedState).also { addCloseable(it) } }
+      fun remove(id: String) { holders.remove(id)?.close() }
+  }
+
+  OpenUIView(message.text, message.isStreaming, AppLibrary, state = vm.stateFor(message), onStateUpdate = { vm.saveState(message.id, it.toJson()) })
+  ```
+
+  Only polling pauses while the message is away. A holder from `rememberOpenUIState` called above the `LazyColumn` (inside `key(message.id)`) works the same within one screen.
+- Persist `state.toJson()` from `onStateUpdate` with the message, and pass it back as `saved`. A state over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself.
+- `OpenUIState.fromJson(json)` throws `OpenUIException` on invalid JSON or JSON that is not an object; `rememberOpenUIState(saved)` and `OpenUIStateHolder(saved)` start empty for such a `saved`. `holder.state` is the state now; `holder.toJson()` its JSON.
+
+### Errors
+
+`onError(list)` fires after streaming and whenever the list changes, and with an empty list once everything is resolved. Each `OpenUIError` has `code` (`code.wire`: `missing-required`, `type-mismatch`, `unknown-component`, `tool-error`, `tool-not-found`, `size-limit`, …), `message`, `hint`, `source`, `statementId`, `component`, `path`, `toolName`, and `severity`. Send them to the model to repair the reply, or log them.
+
+### Safety limits
+
+Model output is untrusted. Past a limit the view draws what fits, reports `size-limit` or `depth-limit`, and never crashes: 1,048,576 bytes of text, 10,000 drawn components and child values per message, 65,536 characters in one text, nesting 128 deep, 1,000,000 evaluation steps, 20 polling queries (at most once a second). The limits are fixed.
+
+## Behaves differently from React
+
+Typed props make native renderers stricter than react-lang, on purpose:
+
+- A value that fits no union case is a `type-mismatch` and is dropped; react-lang passes it through. A number or boolean given to a `String` prop or to a union with a `String` case becomes its text (`42` → `"42"`); function, action, and tool arguments are not converted.
+- A wrong child in a typed slot (`List<FlightCardComponent>`) is dropped. A lone component in a list slot is a `type-mismatch`.
+- A plain list is not an action plan: the action prop reads null and the press still sends the label.
+- A typed binding reads only values of its type; a `$var` holding a string in a number binding reads the empty value.
+- A required prop that reads null (a query not run while streaming, a runtime string where a number is required, a throwing function) draws nothing for that component until a value arrives.
+- Inline objects keep only their declared keys. Map values of the wrong type are left out. An `Int` prop given 2.6 reads 3 with a `type-mismatch` warning. A `List<Double>` cannot hold null; declare `List<Double?>`.
+- A typed enum cannot hold a partial value while streaming; it is checked when its text is complete.
+- A form with nothing stored submits `{}`, not the page state. A shown literal value is stored and submitted. A form renamed by an edit drops its old entry.
+- `onStateUpdate` fires once per change (react-lang twice for a field edit), never for defaults or restore.
+- `mergeStatements` skips an incomplete patch statement (unclosed string or bracket) instead of merging it.
+- A plan stops when its message is replaced. A mutation's tool call is not cancelled when the view leaves; the rest of the plan stops.
+- Names are own keys: `constructor` and `__proto__` are ordinary names. Host values (tool results, app JSON) are never read as components, plans, or bindings.
+- No error boundary: composables cannot catch. No `prompt()`: the backend builds the prompt.
+
+## Diagnostics and what to write instead
+
+openui-ksp rejects what the model cannot write, points at the declaration or parameter, and generates nothing for it. The common ones:
+
+| You wrote | Write instead |
+| --- | --- |
+| `onTap: () -> Unit` | `onTap: OpenUIActionPlan? = null`, called as `onTap?.invoke()` |
+| `content: @Composable () -> Unit` | `content: OpenUIChildren`, drawn with `content.forEach { it.Content() }` |
+| `Date`, `LocalDate`, `Instant` | `String` (an ISO date), parsed in the body |
+| `Color` | `String` (a colour name or hex) or an enum |
+| `Pair`, `Triple`, a plain class | a data class (an object) |
+| a view model, a service, a repository | read it in the body (`viewModel()`) or from a `CompositionLocal` |
+| `gap: Dp = Spacing.md`, `title: String = "$a b"` | a constant (`= 8.0`), or `= null` and the default in the body |
+| `value: OpenUIBinding<Int>? = null`, a binding with a default | `value: OpenUIBinding<Int?>` |
+| a union case not declared inside its `sealed interface` | declare it inside; the prompt lists cases in that order |
+| a union case that is a plain class | `@JvmInline value class X(val v: T)`, a data class, or a `data object` |
+| an object or union that contains itself | take a component handle or a list |
+| an `@OpenUIFunction` that is a member, an extension, or generic | a top-level, non-generic function |
+| an Int enum entry without an integer literal | `Low(1)` |
+| `openui { library = "X" }` naming a local or nested `val` | a top-level `val` or one in a top-level object |
+| `OpenUILibrary(components = listOf(::FlightCard))` | `FlightCardComponent` |
+
+Library mistakes found at run time throw `OpenUILibraryException` with the component, prop, action, or tool that does not match.
+
+## Common mistakes
+
+- **A lone component where a list is declared.** `Screen("Flights", FlightCard(...))` against `flights: FlightCard[]` is a `type-mismatch`, and nothing draws. Fix the KDoc or an example so the model writes `[FlightCard(...)]`. Do not loosen the prop to `OpenUIValue`.
+- **Re-keying children.** Position is identity, as React's keys. Keys from props remount children and lose their state while streaming.
+- **Non-constant defaults.** Defaults must be literals, enum entries, `null`, or `listOf`/`emptyList()`/`mapOf()` of constants. Otherwise write `= null` and default in the body.
+- **Renaming a parameter.** The Kotlin name is the wire name. Keep the old one with `@OpenUIName("old")`. Add props at the end only; stored messages are positional.
+- **Ignoring KSP diagnostics.** A processor error points at the declaration with its fix (`Date`, `Color`, lambdas, `Pair` are rejected), and nothing is generated for it. Generated names stay red in the IDE until the first build.
+- **Adding KSP by hand.** With the plugin, extra KSP or `openui-ksp` lines conflict. The Compose compiler plugin is still required.
+- **File annotations.** `@file:OptIn(ExperimentalFoundationApi::class)`, `@file:Suppress(...)` and other file annotations work in a file with `@OpenUIComponent`s: the generated code copies the file's imports past them.
+- **Old package names.** Imports are `com.openui.annotations.*` and `com.openui.compose.*`, the plugin id `com.openui`, the Maven group `com.openui`. `OpenUIField` was once `OpenUIFieldValue`.
+- **ViewModel holders never closed.** An `OpenUIStateHolder` the app keeps runs its message's fetches until `close()`; register it with `addCloseable` or close it when the message is removed.
+- **Streaming wrong.** Passing only the delta, one `OpenUIView` for several messages, or never sending `isStreaming = false` (queries never run, errors never arrive).
+- **A tool answered but not in `tools`.** It is not in the spec, so the model never calls it. A tool in the spec with no handler fails with `tool-not-found`.
+- **Expecting the SDK to open links.** Handle `OpenUrl` in `onAction`.
+- **Stale spec.** Blank renders and `unknown-component` usually mean the backend's spec is older than the app's library.
+
+## Verify
+
+1. `./gradlew :app:assembleDebug` succeeds with no KSP errors.
+2. `./gradlew :app:openuiExportSpec` writes the spec; read its signatures: names, prop order, required props, root, tools.
+3. Build the prompt with lang-core from that file and read it.
+4. In a Compose UI test, set `OpenUIView(program, false, AppLibrary, onError = ...)` for a few hand-written programs; assert the expected text is shown and no errors are reported.
+5. Stream a real reply and check that the root draws before its children arrive and that presses reach `onAction`.
+
+## Sources
+
+- [Kotlin SDK README](https://github.com/thesysdev/openui/tree/main/packages/kotlin-lang)
+- [Public API](https://github.com/thesysdev/openui/tree/main/packages/kotlin-lang/openui/src/main/kotlin)
+- [LibrarySpec and prompt spec](https://github.com/thesysdev/openui/blob/main/spec/prompt.md)
