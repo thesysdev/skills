@@ -25,12 +25,14 @@ In Xcode: File > Add Package Dependencies, enter the URL, and add `OpenUI` to th
 
 - **Versions:** plain semver tags (`0.1.0`) in the openui repository are reserved for the Swift package. The tag scheme is not confirmed yet: if `from:` does not resolve, list the repository's tags (`git ls-remote --tags https://github.com/thesysdev/openui`), pin to a revision, and tell the user.
 - **Macros:** the first build asks to trust the `OpenUIMacros` plugin (Xcode: Trust & Enable). Nothing of swift-syntax ships in the app.
-- **New Xcode 26 targets** enable `MemberImportVisibility`. Until `import OpenUI` re-exports `OpenUILang` (a fix is landing), files that read members defined there, such as `OpenUIError.code`, need `import OpenUILang` too (see Diagnostics).
+- **New Xcode 26 targets** enable `MemberImportVisibility`. `import OpenUI` re-exports the `OpenUILang` types an app touches (`OpenUIError` and its `code`, `message`, `hint`), so one import is enough. An older revision may still ask for `import OpenUILang` (see Diagnostics).
 - **`OpenUILang`** is the parser and headless runtime alone (Foundation only). Link it only for a non-SwiftUI client or for validating programs in tests.
 
 ## 2. Define the library
 
-A component is a SwiftUI view with `@OpenUIComponent`. Its stored properties are the props, in declaration order. The `///` summary of the type and of each property is the prompt text.
+A component is a SwiftUI view with `@OpenUIComponent`. Its stored properties are the props, in declaration order. The type's `///` summary is the prompt text, printed after the signature.
+
+- **Property `///` comments are not in the prompt.** They go into the spec's JSON schema (`description` on each prop), but lang-core's `generateSystemPrompt` prints only `Name(signature) — summary` per component. The same holds for a tool's argument comments: the prompt prints the argument names and types and the tool's summary. Put what the model must know in the type's summary ("from and to are airport codes such as DEL") or in `additionalRules` (section 7). In a real-model run a `/// Departure airport code.` on `from` never reached the model, and it filled `from` with "06:10 — Air India".
 
 ```swift
 import OpenUI
@@ -213,9 +215,9 @@ OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state
     .onOpenUIAction(CopyToClipboard.self) { UIPasteboard.general.string = $0.text }
     .onOpenUIAction { event in
         switch event {
-        case .continueConversation:
-            // formState is an OpenUIState? (not an OpenUIValue): send formState?.json, a JSON string
-            chat.send(event.humanFriendlyMessage, formName: event.formName, formState: event.formState?.json)
+        case .continueConversation(let text, let context, _):
+            // context: the @ToAssistant context (OpenUIValue?); formState: an OpenUIState?, not an OpenUIValue
+            chat.send(text, context: context?.jsonString, formName: event.formName, formState: event.formState?.json)
         case .openURL(let url, _):                    // @OpenUrl and tapped markdown links; url is a URL
             if isTrusted(url) { openURL(url) }
         case .custom(let name, let params, _):
@@ -225,7 +227,8 @@ OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state
 ```
 
 - **`@OpenUrl` and tapped markdown links reach the app as `.openURL`.** The SDK never opens a link itself, and passes only http and https. Check the URL before opening it.
-- **`.continueConversation`:** send `humanFriendlyMessage` as the next user turn, with `formName` and `formState` when the press came from a form. `formState` is an `OpenUIState?` (`{"form": {"field": {"value": ...}}}`); serialize it with `.json`. `params` is an `OpenUIValue` (`.jsonString`).
+- **`.continueConversation(message, context, _)`:** send `message` (the same as `humanFriendlyMessage`) as the next user turn, **with `context`** and with `formName` and `formState` when the press came from a form. `context` is the second argument of `@ToAssistant("Book this flight", {id: f.id, airline: f.airline})`: the only record of which item was pressed. Drop it and the next turn guesses (in a real-model run the model booked a different airline). Serialize it with `context?.jsonString`. `formState` is an `OpenUIState?` (`{"form": {"field": {"value": ...}}}`); serialize it with `.json`. `params` is an `OpenUIValue` (`.jsonString`): `{context}` for this case.
+- **One way to write the user turn:** `message`, then `Context: <context JSON>` and `Form state: <formState JSON>` on their own lines when present. React's chat sends the same three values (`buildActionUserMessage` in react-ui). The model reads plain text; any clear format works if every turn uses the same one.
 
 ## 4. Forms
 
@@ -400,8 +403,39 @@ import { readFileSync } from "node:fs";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 
 const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
-const systemPrompt = generateSystemPrompt({ library: spec, promptOptions: { tools: spec.tools ?? [] } });
+const today = new Date().toISOString().slice(0, 10);
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: {
+    tools: spec.tools ?? [],
+    // Examples in YOUR components. These fit Screen(title, children), FlightCard(from, to, price?, onBook?, details?),
+    // Form(name, children), SeatPicker(name, seats, rules?, value?), Button(label, action?).
+    toolExamples: [
+      `root = Screen("Flights LHR → CDG", [list])
+flights = Query("search_flights", {from: "LHR", to: "CDG", date: "2026-01-10"}, [])
+list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id), @OpenUrl(f.url)))`,
+      `root = Screen("Book flight BA-304", [card, bookForm])
+card = FlightCard("LHR", "CDG", 89)
+bookForm = Form("booking", [seat, confirm])
+seat = SeatPicker("seat", ["1A", "1B", "2A"], {required: true})
+confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`,
+    ],
+    additionalRules: [
+      `Today is ${today}.`,
+      "Use ONLY the components listed under Components. FormControl, Input, Select and SelectItem do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
+    ],
+  },
+});
 ```
+
+**Always pass `toolExamples` (or `examples`) and `additionalRules`.** This is what a real-model run (Claude Sonnet 4.6, lang-core 1.2.0) needed:
+
+- **The prompt teaches React components your library lacks.** Whenever tools are present (`toolCalls` and `bindings` default on), `generateSystemPrompt` appends `## Interactive Filters` and `## Forms` sections written with react-ui's `FormControl`, `Input`, `Select`, `SelectItem`, and `Form("contact", submitBtn, [fields])`, whatever the library defines (lang-core `src/parser/prompt.ts`, `interactiveFiltersSection` and the `if (toolCalls && bindings)` block in `generatePrompt`). With only `tools`, the model wrote `Form("booking", submitBtn, [FormControl(..., Input(...)), ...])`: `excess-args` and `type-mismatch` on `Form`, and the whole form was dropped. `toolExamples` does not remove those sections; the run that rendered correctly had both the examples and the `additionalRules` line above. Name your own field components in that rule. The code path is shared, so a React app with a custom library that lacks those components gets the same sections.
+- `bindings: false` also removes those sections, but it removes `$variables`, `@Set`, and `@Reset` from the prompt too. Use it only for a library with no bindings.
+- **Today's date.** Without it the model wrote `date: "2025-07-24"` for "tomorrow". Build the prompt per request (or per day) so the date stays current.
+- **Examples teach the real shapes.** Write each example with your own components, positional arguments in declaration order, and your tool names. The model copies literal values from examples (it reused the example's price 89 once), so keep example data obviously sample data.
+- **Domain hints** that would be prop comments (airport codes, units, ID formats) go in the component summary or in `additionalRules`, since prop comments are not printed (section 2).
+- Read the generated prompt once (`console.log(systemPrompt)`): every component the prompt names must exist in your library.
 
 A backend route that streams the reply to the app as SSE `data: {"delta": ...}` frames, through Gateway:
 
@@ -434,7 +468,7 @@ export async function POST(req: Request) {
 
 - `promptOptions.tools` replaces the spec's tools. To add tools the backend runs, list both: `[...(spec.tools ?? []), ...serverTools]`.
 - See [gateway.md](gateway.md) for models, BYOK, and conversation storage. Keep API keys on the backend; the app never holds one.
-- Send a press's `formState` (its `.json`) with the next user turn, so the model sees what the user entered.
+- Send a press's `context` (its `.jsonString`) and `formState` (its `.json`) with the next user turn, so the model knows which item was pressed and what the user entered.
 - Stream pure OpenUI Lang to the app: no prose, no code fences. If the backend runs its own tools, hold back a round's text until it ends without a tool call.
 - Re-export the spec whenever the library changes, and fail CI when the committed file differs.
 
@@ -516,6 +550,16 @@ OpenUIView(message.text, isStreaming: message.isStreaming) { scope in
 
 `.onOpenUIError { errors in ... }` receives the current `[OpenUIError]` after the stream ends and whenever the list changes; an empty list clears it. Each error has `code` (`unknown-component`, `missing-required`, `type-mismatch`, `tool-error`, `tool-not-found`, `size-limit`, …), `message`, `hint`, `statementId`, `component`, `path`, and `source`. Send them to the model to repair the reply, or log them.
 
+`code` is a Swift enum (`OpenUIError.Code`). `print(error.code)` prints the case name (`typeMismatch`); `error.code.rawValue` is the wire code (`type-mismatch`), the one lang-core and React use. `print(error)` and `"\(error)"` print `type-mismatch: <message>`:
+
+```swift
+.onOpenUIError { errors in
+    for error in errors {
+        log("\(error.code.rawValue) \(error.statementId ?? "-"): \(error.message)", error.hint ?? "")
+    }
+}
+```
+
 ### Safety limits
 
 Model output is untrusted. Past a limit the view draws what fits and reports `size-limit` or `depth-limit`: 1 MiB of text, 10,000 drawn components and child values per message, nesting 128 deep, 1,000,000 evaluation steps, 20 polling queries (refresh at least 1 s). The limits are fixed.
@@ -573,7 +617,7 @@ The macros reject what the model cannot write, and name the fix. The common ones
 | `@OpenUITool(returns: [Flight])` | `@OpenUITool(returns: [Flight].self)` |
 | `async` `callAsFunction()` on a function | a synchronous, `nonisolated` one; use a tool for async work |
 | `extension Money: OpenUIPropValue` (a hand-written conformance) | `@OpenUIModel(.inline)` (an object), `@OpenUIModel enum` (a union), or an `OpenUIChoice` enum; custom conformances are unsupported |
-| "property 'code' is not available due to missing import of defining module 'OpenUILang'" (or another `OpenUIError`/`OpenUIValue` member) | add `import OpenUILang` to that file. New Xcode targets turn on `MemberImportVisibility`; once the SDK re-exports `OpenUILang` from `OpenUI` (a fix is landing) the extra import is unneeded but harmless |
+| "property 'code' is not available due to missing import of defining module 'OpenUILang'" (or another `OpenUIError`/`OpenUIValue` member) | an older SDK revision: update the package, or add `import OpenUILang` to that file. Current revisions re-export these from `OpenUI`; the extra import is harmless |
 
 Run-time library mistakes stop the app with `preconditionFailure("OpenUILibrary: <reason>")`; read the reason, or build with `try OpenUILibrary.validated(...)` in a test to see it as an error.
 
@@ -591,15 +635,20 @@ Run-time library mistakes stop the app with `preconditionFailure("OpenUILibrary:
 - **Relying on record key order.** `[String: V]` does not keep the order the model wrote. This matters only where order is shown, such as a chart that takes its default series from a record's keys: sort the keys, or declare an array of `@OpenUIModel` rows instead.
 - **Conforming your own type to `OpenUIPropValue`.** Unsupported: its requirements are for the macros. Use `@OpenUIModel`, `@OpenUIModel(.inline)`, a generated union, or `OpenUIChoice`.
 - **Keying children yourself.** `OpenUIChildren` keys its entries by position internally; there is no public keyed API. Draw `content` or iterate `content.indices`.
+- **Model output uses `FormControl`, `Input`, `Select`, or `Form(name, button, [fields])`.** lang-core's prompt taught it react-ui's forms (section 7). Add the `additionalRules` line and examples in your components; do not add look-alike components.
+- **Sending only `humanFriendlyMessage`.** The `@ToAssistant` context is lost and the next turn does not know which item was pressed. Send `context` with the turn.
+- **Hints in prop `///` comments.** They are not in the prompt. Move them into the type's summary or `additionalRules`.
+- **No date in the prompt.** Relative dates ("tomorrow") resolve to the model's training year. Add `Today is <date>.` to `additionalRules`.
 - **Stale spec.** Blank renders and `unknown-component` usually mean the backend's spec is older than the app's library.
 
 ## Verify
 
 1. `swift build` (or an Xcode build) succeeds with no macro errors.
 2. The spec export test writes `openui-spec.json`; read its signatures: names, prop order, required props, root, tools.
-3. Build the prompt with lang-core from that file and read it.
+3. Build the prompt with lang-core from that file and read it: every component it names (including in `## Forms` and `## Interactive Filters`) must be yours or ruled out by `additionalRules`, and your examples and today's date must be in it.
 4. In a test, host `OpenUIView(program, isStreaming: false)` with the library for a few hand-written programs, and assert `onOpenUIError` reports nothing.
-5. Stream a real reply and check that the root draws before its children arrive and that presses reach `onOpenUIAction`.
+5. Stream a real reply and check that the root draws before its children arrive, that presses reach `onOpenUIAction`, and that `onOpenUIError` ends with an empty list.
+6. Press an item's action, then check the next request: it carries the `@ToAssistant` context and the form state, and the model's reply refers to the item pressed.
 
 ## Sources
 

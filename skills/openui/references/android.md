@@ -55,7 +55,9 @@ Annotate declarations; the processor generates one value for each, which you reg
 | `@OpenUITool data class SearchFlights(...)` | `SearchFlightsTool` | `Query("search_flights", {...}, [])` |
 | the Gradle module `:app` | `AppOpenUI`: all of the above | |
 
-A component's parameters, in order, are its props. The KDoc summary describes it; `@param x text` describes a prop. `modifier: Modifier` is the only non-prop parameter.
+A component's parameters, in order, are its props. The KDoc summary (its first paragraph) describes it; `@param x text` describes a prop. `modifier: Modifier` is the only non-prop parameter.
+
+- **`@param` and `@property` text is not in the prompt.** It goes into the spec's JSON schema (`description` on each prop or tool argument), but lang-core's `generateSystemPrompt` prints only `Name(signature) — summary` per component and the summary per tool. Put what the model must know in the summary ("from and to are airport codes such as DEL") or in `additionalRules` (section 7). In a real-model run a prop's `Departure airport code.` never reached the model, and it filled `from` with "06:10 — Air India".
 
 ```kotlin
 import androidx.compose.foundation.clickable
@@ -205,8 +207,9 @@ A handled action skips `onAction`. Everything else arrives as a closed `OpenUIAc
 ```kotlin
 onAction = { event ->
     when (event) {
-        // formState is an OpenUIState? ({form: {field: {value}}}); send its toJson()
-        is OpenUIActionEvent.ContinueConversation -> vm.send(event.humanFriendlyMessage, event.formState?.toJson())
+        // context: the @ToAssistant context (OpenUIValue?); formState: an OpenUIState? ({form: {field: {value}}})
+        is OpenUIActionEvent.ContinueConversation ->
+            vm.send(event.message, event.context?.toJson(), event.formState?.toJson())
         is OpenUIActionEvent.OpenUrl -> if (isTrusted(event.url)) uriHandler.openUri(event.url)   // url: String
         is OpenUIActionEvent.Custom -> log(event.name, event.params)
     }
@@ -214,6 +217,9 @@ onAction = { event ->
 ```
 
 The renderer opens no link. `@OpenUrl` reaches the app only as `OpenUrl`, and only for http and https.
+
+- **`ContinueConversation(message, context, formName, formState, item)`:** send `message` (the same as `humanFriendlyMessage`) as the next user turn, **with `context`** and `formState`. `context` is the second argument of `@ToAssistant("Book this flight", {id: f.id, airline: f.airline})`: the only record of which item was pressed. Drop it and the next turn guesses (in a real-model run the model booked a different airline). Serialize it with `context?.toJson()`, and `formState` with `toJson()`. `params` is `{context}` when there is one, else the pressed list row's `item`, else `{}`.
+- **One way to write the user turn:** `message`, then `Context: <context JSON>` and `Form state: <formState JSON>` on their own lines when present. React's chat sends the same three values (`buildActionUserMessage` in react-ui). The model reads plain text; any clear format works if every turn uses the same one.
 
 ## 4. Forms
 
@@ -339,13 +345,44 @@ import { readFileSync } from "node:fs";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 
 const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
-const systemPrompt = generateSystemPrompt({ library: spec, promptOptions: { tools: spec.tools ?? [] } });
+const today = new Date().toISOString().slice(0, 10);
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: {
+    tools: spec.tools ?? [],
+    // Examples in YOUR components. These fit Screen(title, children), FlightCard(from, to, price?, onBook?, details?),
+    // Form(name, children), SeatPicker(name, seats, rules?, value?), Button(label, action?).
+    toolExamples: [
+      `root = Screen("Flights LHR → CDG", [list])
+flights = Query("search_flights", {from: "LHR", to: "CDG", date: "2026-01-10"}, [])
+list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id), @OpenUrl(f.url)))`,
+      `root = Screen("Book flight BA-304", [card, bookForm])
+card = FlightCard("LHR", "CDG", 89)
+bookForm = Form("booking", [seat, confirm])
+seat = SeatPicker("seat", ["1A", "1B", "2A"], {required: true})
+confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`,
+    ],
+    additionalRules: [
+      `Today is ${today}.`,
+      "Use ONLY the components listed under Components. FormControl, Input, Select and SelectItem do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
+    ],
+  },
+});
 ```
+
+**Always pass `toolExamples` (or `examples`) and `additionalRules`.** This is what a real-model run (Claude Sonnet 4.6, lang-core 1.2.0, the same backend for the iOS and Android apps) needed:
+
+- **The prompt teaches React components your library lacks.** Whenever tools are present (`toolCalls` and `bindings` default on), `generateSystemPrompt` appends `## Interactive Filters` and `## Forms` sections written with react-ui's `FormControl`, `Input`, `Select`, `SelectItem`, and `Form("contact", submitBtn, [fields])`, whatever the library defines (lang-core `src/parser/prompt.ts`, `interactiveFiltersSection` and the `if (toolCalls && bindings)` block in `generatePrompt`). With only `tools`, the model wrote `Form("booking", submitBtn, [FormControl(..., Input(...)), ...])`: `excess-args` and `type-mismatch` on `Form`, and the whole form was dropped. `toolExamples` does not remove those sections; the run that rendered correctly had both the examples and the `additionalRules` line above. Name your own field components in that rule. The code path is shared, so a React app with a custom library that lacks those components gets the same sections.
+- `bindings: false` also removes those sections, but it removes `$variables`, `@Set`, and `@Reset` from the prompt too. Use it only for a library with no bindings.
+- **Today's date.** Without it the model wrote `date: "2025-07-24"` for "tomorrow". Build the prompt per request (or per day) so the date stays current.
+- **Examples teach the real shapes.** Write each example with your own components, positional arguments in declaration order, and your tool names. The model copies literal values from examples (it reused the example's price 89 once), so keep example data obviously sample data.
+- **Domain hints** that would be `@param` text (airport codes, units, ID formats) go in the component summary or in `additionalRules`, since `@param` text is not printed (section 2).
+- Read the generated prompt once (`console.log(systemPrompt)`): every component the prompt names must exist in your library.
 
 - `promptOptions.tools` replaces the spec's tools. To add tools the backend runs, list both: `[...(spec.tools ?? []), ...serverTools]`.
 - Route the model call through Gateway; see [ios.md](ios.md#7-export-the-spec-and-build-the-prompt-on-the-backend) for a streaming route and [gateway.md](gateway.md) for models, BYOK, and storage. Keep API keys on the backend; the app never holds one.
 - Stream pure OpenUI Lang to the app as SSE `data:` frames (`{"delta": ...}`, then `{"done": true}`, or `{"error": ...}`). No prose, no code fences. If the backend runs its own tools, send `: keep-alive` while they run and hold back a round's text until it ends without a tool call.
-- Send history with assistant turns as their OpenUI Lang, and a press's `formState` with the next user turn.
+- Send history with assistant turns as their OpenUI Lang, and a press's `context` and `formState` with the next user turn.
 
 ## 8. Render a streamed message
 
@@ -357,12 +394,12 @@ data class ChatMessage(val id: String, val text: String, val isStreaming: Boolea
 class ChatViewModel(private val http: OkHttpClient) : ViewModel() {
     val messages = mutableStateListOf<ChatMessage>()
 
-    fun send(text: String, formState: String?) {
+    fun send(text: String, context: String?, formState: String?) {
         val reply = ChatMessage(id = UUID.randomUUID().toString(), text = "", isStreaming = true)
         messages += reply
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                http.newCall(buildRequest(text, formState)).execute().use { res ->
+                http.newCall(buildRequest(text, context, formState)).execute().use { res ->
                     val source = res.body!!.source()
                     while (true) {
                         val line = source.readUtf8Line() ?: break
@@ -443,6 +480,14 @@ OpenUIView(message.text, message.isStreaming, AppLibrary) {
 
 `onError(list)` fires after streaming and whenever the list changes, and with an empty list once everything is resolved. Each `OpenUIError` has `code` (`code.wire`: `missing-required`, `type-mismatch`, `unknown-component`, `tool-error`, `tool-not-found`, `size-limit`, …), `message`, `hint`, `source`, `statementId`, `component`, `path`, `toolName`, and `severity`. Send them to the model to repair the reply, or log them.
 
+`code` is an enum (`OpenUIError.Code`). `"${error.code}"` prints the entry name (`TypeMismatch`); `error.code.wire` is the wire code (`type-mismatch`), the one lang-core and React use. `error.toString()` is `type-mismatch: <message>`:
+
+```kotlin
+onError = { errors ->
+    errors.forEach { Log.w("OpenUI", "${it.code.wire} ${it.statementId ?: "-"}: ${it.message} ${it.hint ?: ""}") }
+}
+```
+
 ### Safety limits
 
 Model output is untrusted. Past a limit the view draws what fits, reports `size-limit` or `depth-limit`, and never crashes: 1,048,576 bytes of text, 10,000 drawn components and child values per message, 65,536 characters in one text, nesting 128 deep, 1,000,000 evaluation steps, 20 polling queries (at most once a second). The limits are fixed.
@@ -503,15 +548,21 @@ Library mistakes found at run time throw `OpenUILibraryException` with the compo
 - **Streaming wrong.** Passing only the delta, one `OpenUIView` for several messages, or never sending `isStreaming = false` (queries never run, errors never arrive).
 - **A tool answered but not in `tools`.** It is not in the spec, so the model never calls it. A tool in the spec with no handler fails with `tool-not-found`.
 - **Expecting the SDK to open links.** Handle `OpenUrl` in `onAction`.
+- **Model output uses `FormControl`, `Input`, `Select`, or `Form(name, button, [fields])`.** lang-core's prompt taught it react-ui's forms (section 7). Add the `additionalRules` line and examples in your components; do not add look-alike components.
+- **Sending only `humanFriendlyMessage`.** The `@ToAssistant` context is lost and the next turn does not know which item was pressed. Send `context` with the turn.
+- **Hints in `@param` text.** It is not in the prompt. Move hints into the KDoc summary or `additionalRules`.
+- **No date in the prompt.** Relative dates ("tomorrow") resolve to the model's training year. Add `Today is <date>.` to `additionalRules`.
+- **Logging `code` instead of `code.wire`.** It prints `TypeMismatch`, not the documented `type-mismatch`.
 - **Stale spec.** Blank renders and `unknown-component` usually mean the backend's spec is older than the app's library.
 
 ## Verify
 
 1. `./gradlew :app:assembleDebug` succeeds with no KSP errors.
 2. `./gradlew :app:openuiExportSpec` writes the spec; read its signatures: names, prop order, required props, root, tools.
-3. Build the prompt with lang-core from that file and read it.
+3. Build the prompt with lang-core from that file and read it: every component it names (including in `## Forms` and `## Interactive Filters`) must be yours or ruled out by `additionalRules`, and your examples and today's date must be in it.
 4. In a Compose UI test, set `OpenUIView(program, false, AppLibrary, onError = ...)` for a few hand-written programs; assert the expected text is shown and no errors are reported.
-5. Stream a real reply and check that the root draws before its children arrive and that presses reach `onAction`.
+5. Stream a real reply and check that the root draws before its children arrive, that presses reach `onAction`, and that `onError` ends with an empty list.
+6. Press an item's action, then check the next request: it carries the `@ToAssistant` context and the form state, and the model's reply refers to the item pressed.
 
 ## Sources
 
