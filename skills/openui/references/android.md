@@ -1,6 +1,6 @@
 # Render OpenUI in a Jetpack Compose app (Android)
 
-Use this when the app is native Android with Jetpack Compose: a `build.gradle(.kts)` project. The OpenUI Kotlin SDK parses OpenUI Lang while it streams and draws it with the app's own composables. It follows `@openuidev/react-lang` 1.2. It ships no components, no theme, no chat UI, and no prompt builder: the app defines the library, the backend builds the prompt from the library's exported spec, and the app streams each assistant message into an `OpenUIView`.
+Use this when the app is native Android with Jetpack Compose: a `build.gradle(.kts)` project. The OpenUI Kotlin SDK parses OpenUI Lang while it streams and draws it with the app's own composables. It follows `@openuidev/react-lang` 1.3. It ships no components, no theme, no chat UI, and no prompt builder: the app defines the library, the backend builds the prompt from the library's exported spec, and the app streams each assistant message into an `OpenUIView`.
 
 ## Before acting
 
@@ -40,6 +40,7 @@ openui { library = "AppLibrary" }               // the library openuiExportSpec 
 - Instead of `mavenLocal()`, `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/folder` publishes to a folder you add as `maven { url = uri("/path/to/folder") }`.
 - Add no KSP plugin line and no `openui` or `openui-ksp` dependency: the plugin adds them at its own version.
 - The SDK README lists the only supported Gradle, Kotlin, AGP, KSP, Compose, and SDK levels (minSdk 26, JDK 17). Check the project against it before upgrading anything.
+- Compose: use AndroidX Compose 1.12.1 or later, or a Compose BOM that includes it. Do not add `org.jetbrains.compose` artifacts; the SDK's Compose Multiplatform 1.12.2 dependency resolves to AndroidX Compose 1.12 on Android.
 - Tell the user the install is local until the artifacts are published.
 
 ## 2. Define the library
@@ -387,6 +388,19 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 ## 8. Render a streamed message
 
 One `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming = false` when the reply ends. The app owns the transport; for example, a ViewModel reading the backend's SSE with OkHttp:
+
+- **Reaching a local backend.** On the emulator, `localhost` is the emulator itself; the host machine is `10.0.2.2` (for example `http://10.0.2.2:3000/api/chat`). On a physical device, run `adb reverse tcp:3000 tcp:3000` and use `localhost`, or use the machine's LAN IP.
+- **Cleartext HTTP.** Android blocks plain `http://` by default. For a development backend, allow it for that host only with `res/xml/network_security_config.xml`:
+
+  ```xml
+  <network-security-config>
+      <domain-config cleartextTrafficPermitted="true">
+          <domain includeSubdomains="false">10.0.2.2</domain>
+      </domain-config>
+  </network-security-config>
+  ```
+
+  and `android:networkSecurityConfig="@xml/network_security_config"` on `<application>` in the manifest (plus the `INTERNET` permission). Production uses HTTPS and needs neither.
 
 ```kotlin
 data class ChatMessage(val id: String, val text: String, val isStreaming: Boolean, val savedState: String? = null)
