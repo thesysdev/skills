@@ -17,14 +17,43 @@ Use this when the app is native Android with Jetpack Compose: a `build.gradle(.k
 | `com.openui:openui-lang` | Parser and headless runtime, Kotlin stdlib only |
 | plugin `com.openui` | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
 
-**Install from a local build.** The artifacts are not on Maven Central or the Gradle Plugin Portal yet. Until they are, publish them from a clone of the openui repository to the local Maven repository:
+**Install from a local build.** The artifacts are not on Maven Central or the Gradle Plugin Portal yet. Until they are, publish them from a clone of the openui repository to the local Maven repository (JDK 17+):
 
 ```sh
-cd packages/kotlin-lang
+git clone https://github.com/thesysdev/openui
+cd openui/packages/kotlin-lang
 ./gradlew publishToMavenLocal
 ```
 
-Add `mavenLocal()` to both `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then:
+Add `mavenLocal()` to the app's repositories:
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories {
+        mavenLocal()
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal()
+        google()
+        mavenCentral()
+    }
+}
+```
+
+Declare the Compose compiler plugin at the project's Kotlin version (Android Studio's Compose template already does), then apply the plugins:
+
+```kotlin
+// build.gradle.kts (root)
+plugins {
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+}
+```
 
 ```kotlin
 // app/build.gradle.kts
@@ -334,10 +363,10 @@ val AppLibrary = OpenUILibrary(
 ## 7. Export the spec and build the prompt on the backend
 
 ```sh
-./gradlew :app:openuiExportSpec   # writes app/build/openui/openui-spec.json
+./gradlew :app:openuiExportSpec -Popenui.specFile=backend/openui-spec.json
 ```
 
-`-Popenui.specFile=<path>` sets the output path; `-Popenui.variant=<variant>` picks the Android variant. In CI, export and run `git diff --exit-code` on the committed copy. In code, the same JSON is `library.specJson`.
+The path is relative to the root project; without `-Popenui.specFile` the spec goes to `app/build/openui/openui-spec.json`. `-Popenui.variant=<variant>` picks the Android variant. In CI, export and run `git diff --exit-code` on the committed copy. In code, the same JSON is `library.specJson`.
 
 The spec is lang-core's `LibrarySpec` plus `tools` (no key when there are none). The backend builds the prompt with `@openuidev/lang-core`:
 

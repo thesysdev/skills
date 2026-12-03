@@ -2,7 +2,7 @@
 
 Use this when the app is native Swift: an Xcode project or a `Package.swift`. The `OpenUI` Swift package parses OpenUI Lang while it streams and renders it with the app's own SwiftUI views. It follows `@openuidev/react-lang` 1.3. It ships no components, no chat UI, and no prompt builder: the app defines the library, the backend builds the prompt from the library's exported spec, and the app streams each assistant message into an `OpenUIView`.
 
-Requirements: iOS 17 or macOS 14, Swift 6.4 (Xcode 27).
+Requirements: iOS 17 or macOS 14, Xcode 27 or later (Swift 6.4).
 
 ## Before acting
 
