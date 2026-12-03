@@ -85,7 +85,7 @@ Annotate declarations; the processor generates one value for each, which you reg
 | `@OpenUITool data class SearchFlights(...)` | `SearchFlightsTool` | `Query("search_flights", {...}, [])` |
 | the Gradle module `:app` | `AppOpenUI`: all of the above | |
 
-A component's parameters, in order, are its props. The KDoc summary (its first paragraph) describes it; `@param x text` describes a prop. `modifier: Modifier` is the only non-prop parameter.
+A component's parameters, in order, are its props. The KDoc summary (its first paragraph) describes it; `@param x text` describes a prop. A tag is read only at the start of a line: put each `@param` on its own line, or its text joins the summary. `modifier: Modifier` is the only non-prop parameter.
 
 - **`@param` and `@property` text is not in the prompt.** It goes into the spec's JSON schema (`description` on each prop or tool argument), but lang-core's `generateSystemPrompt` prints only `Name(signature) — summary` per component and the summary per tool. Put what the model must know in the summary ("from and to are airport codes such as DEL") or in `additionalRules` (section 7). For example, a `Departure airport code.` description on `from` never reaches the model, which may then fill `from` with a value such as "06:10 — Air India".
 
@@ -98,10 +98,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.openui.annotations.OpenUIComponent
 import com.openui.compose.OpenUIActionPlan
+import com.openui.compose.OpenUIChildren
 
 enum class Cabin { economy, business }
 
-/** One flight result. price is in the currency's major unit. @param onBook what booking this flight does */
+/**
+ * One flight result. price is in the currency's major unit.
+ * @param onBook what booking this flight does
+ */
 @OpenUIComponent @Composable
 fun FlightCard(
     from: String,
@@ -114,15 +118,17 @@ fun FlightCard(
     Text("$from → $to", modifier.clickable(enabled = onBook != null) { onBook?.invoke() })
 }
 
-/** A screen of results. Put every result in flights. */
+/** A screen with a title and any components. */
 @OpenUIComponent @Composable
-fun Screen(title: String, flights: List<FlightCardComponent>, modifier: Modifier = Modifier) {
+fun Screen(title: String, children: OpenUIChildren, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        flights.forEach { it() }
+        children.forEach { it.Content() }
     }
 }
 ```
+
+A root that mixes kinds (text, cards, a form) takes `OpenUIChildren`. A typed list such as `flights: List<FlightCardComponent>` takes those components only, and the model must pass the list itself (`Screen("Flights", list)`), not a list inside a list.
 
 | Kotlin | The model sees |
 | --- | --- |
@@ -145,7 +151,7 @@ fun Screen(title: String, flights: List<FlightCardComponent>, modifier: Modifier
   }
   ```
 
-- **Names:** `@OpenUIName("x")` sets the name the model sees on a component, model, action, function, tool, parameter (`@OpenUIName("in") val inside: String`), or enum entry (`@OpenUIName("premium-economy") premiumEconomy`). On an enum, sealed interface, or data class it prints by name with its schema in `$defs`.
+- **Names:** `@OpenUIName("x")` sets the name the model sees on a component, model, action, function, tool, parameter (`@OpenUIName("in") val inside: String`), or enum entry (`@OpenUIName("premium-economy") premiumEconomy`). On an enum, sealed interface, or data class it prints by name only: its schema sits in the spec's `$defs`, which the prompt does not print. Describe the cases in the component's KDoc summary then, or leave the type unnamed so the prompt prints them inline.
 - **Previews and tests:** `FlightCardComponent.preview("LHR", "CDG")`, `OpenUIBinding.preview(3)`, `OpenUIActionPlan.preview { }`, `OpenUIChildren.preview({ ... })`.
 - **The handle:** `XComponent` holds the props as typed fields; `invoke()` renders it. Equal props give equal handles, so composables skip. Do not mutate a list after passing it.
 - **Required props:** a component whose required prop is missing or `null` is dropped; one whose required prop is a `$variable` or query result without a value yet renders nothing until it arrives. Make a prop optional when the view should show before it is written.
@@ -169,7 +175,6 @@ fun LineChart(labels: List<String>, series: List<Series>, modifier: Modifier = M
 data class ImageRef(val src: String, val alt: String? = null)
 
 /** What leads a row: a text, an image, or a flight. */
-@OpenUIName("Leading")
 sealed interface Leading {
     @JvmInline value class Label(val v: String) : Leading
     @JvmInline value class Image(val v: ImageRef) : Leading
@@ -190,7 +195,7 @@ fun ListRow(leading: Leading, title: String, modifier: Modifier = Modifier) {
 }
 ```
 
-The prompt lists `Series(name: string, values: number[])`, `LineChart(labels: string[], series: Series[])`, and `ListRow(leading: Leading, title: string)` with `Leading` defined once as `string | {src: string, alt?: string} | FlightCard`.
+The prompt lists `Series(name: string, values: number[])`, `LineChart(labels: string[], series: Series[])`, and `ListRow(leading: string | {src: string, alt?: string} | FlightCard, title: string)`. With `@OpenUIName("Leading")` on the interface, the prompt prints only `ListRow(leading: Leading, title: string)`: the cases are in the spec, not the prompt, so say them in `ListRow`'s summary (`/** A list row. leading is a text, an image {src, alt?}, or a FlightCard. */`).
 
 - Register `SeriesModel` with the components. A model renders nothing; its parent reads its fields.
 - A union case is a `@JvmInline value class` holding one value (a component handle, a value, or another union, flattened), a data class (an object), or a `data object` (a literal, named with `@OpenUIName`). A case cannot hold null or itself.
@@ -229,7 +234,7 @@ A library action is a data class:
 /** Copy text to the clipboard. */
 @OpenUIAction data class CopyToClipboard(val text: String)
 
-val appActions = openUIActions { on(CopyToClipboardAction) { clipboard.setText(it.text) } }
+val appActions = openUIActions { on(CopyToClipboardAction) { clipboard.setText(AnnotatedString(it.text)) } }   // a ClipboardManager
 ```
 
 A handled action skips `onAction`. Everything else arrives as a closed `OpenUIActionEvent`:
@@ -289,7 +294,7 @@ fun BookingForm(name: String, fields: OpenUIChildren, submitLabel: String = "Boo
 
 ### A Form and a Button, complete
 
-A generic form and a submit button the model can combine with any fields. Material owns `Button`, so name the functions differently and give the model the usual names with `@OpenUIName`:
+A generic form and a submit button the model can combine with any fields. Material owns `Button`, so name the functions differently and give the model the usual names with `@OpenUIName`. The generated handle follows the function name, not the model's name: register `AppFormComponent` and `AppButtonComponent`, not `FormComponent`.
 
 ```kotlin
 /** A form. Put its fields and its submit Button in children. */
@@ -331,14 +336,17 @@ A function is pure and synchronous. A throw is a null result with `runtime-error
 ```kotlin
 data class Flight(val id: String, val from: String, val to: String, val price: Double)
 
-/** Search flights between two airports. @property date YYYY-MM-DD */
+/**
+ * Search flights between two airports. Dates are YYYY-MM-DD.
+ * @property date the departure date
+ */
 @OpenUITool data class SearchFlights(val from: String, val to: String, val date: String? = null) : OpenUITool.Returns<List<Flight>>
 
 val appTools = openUITools { on(SearchFlightsTool) { args -> api.searchFlights(args.from, args.to, args.date) } }
 ```
 
 - The tool name is the class name in snake_case (`search_flights`) or `@OpenUIName`. `Returns<Unit>` has no result.
-- Handlers may suspend and run on the main thread, behind the app's own authentication. A handler that throws reports `tool-error`; a name with no handler reports `tool-not-found` when the model calls it.
+- Handlers may suspend and run on the main thread, behind the app's own authentication. A handler that throws reports `tool-error`. With `tools` passed, a name nothing handles reports `tool-not-found` when the model calls it. Without `tools` (react-lang without a `toolProvider`), queries keep their defaults and `onError` reports nothing, so pass `tools` on every message view.
 - `OpenUIToolProvider { name, args -> ... }` plugs in a dynamic source (MCP). `tool("name") { }` handles a tool by name, but that tool is not in the spec.
 - Queries run after the stream ends; while streaming they read null. Use string IDs: numbers lose precision above 2^53.
 
@@ -347,7 +355,10 @@ val appTools = openUITools { on(SearchFlightsTool) { args -> api.searchFlights(a
 ```kotlin
 val AppLibrary = OpenUILibrary(
     root = ScreenComponent,
-    components = listOf(ScreenComponent, FlightCardComponent, BookingFormComponent, EmailFieldComponent),
+    components = listOf(
+        ScreenComponent, FlightCardComponent, EmailFieldComponent, BookingFormComponent,
+        AppFormComponent, AppButtonComponent,
+    ),
     componentGroups = listOf(OpenUIGroup("Travel", listOf(ScreenComponent, FlightCardComponent), notes = listOf("- Show each result as a FlightCard."))),
     functions = listOf(FormatPriceFunction),
     actions = listOf(CopyToClipboardAction),
@@ -356,7 +367,7 @@ val AppLibrary = OpenUILibrary(
 ```
 
 - Or everything the module declares, in source order: `OpenUILibrary(AppOpenUI, root = ScreenComponent)`.
-- Register generated values only; `::FlightCard` and `Series::class` are rejected. Build it once, as a top-level `val`.
+- Register generated values only; `::FlightCard` and `Series::class` do not compile. Build it once, as a top-level `val`.
 - A duplicate name, a root not in `components`, or a group naming an unknown component throws `OpenUILibraryException` when built.
 - `baseLibrary.extend(components = ...)` adds to a library and keeps its root. It never replaces a name.
 
@@ -380,21 +391,22 @@ const systemPrompt = generateSystemPrompt({
   library: spec,
   promptOptions: {
     tools: spec.tools ?? [],
-    // Examples in YOUR components. These fit Screen(title, children), FlightCard(from, to, price?, onBook?, details?),
-    // Form(name, children), SeatPicker(name, seats, rules?, value?), Button(label, action?).
+    // Examples in YOUR components. These fit the library above: Screen(title, children),
+    // FlightCard(from, to, price?, cabin?, onBook?), Form(name, children), EmailField(name, rules?, value?),
+    // Button(label, action?).
     toolExamples: [
       `root = Screen("Flights LHR → CDG", [list])
 flights = Query("search_flights", {from: "LHR", to: "CDG", date: "2026-01-10"}, [])
-list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id), @OpenUrl(f.url)))`,
+list = @Each(flights, "f", FlightCard(f.from, f.to, f.price, "economy", @ToAssistant("Book flight " + f.id, {id: f.id})))`,
       `root = Screen("Book flight BA-304", [card, bookForm])
 card = FlightCard("LHR", "CDG", 89)
-bookForm = Form("booking", [seat, confirm])
-seat = SeatPicker("seat", ["1A", "1B", "2A"], {required: true})
+bookForm = Form("booking", [email, confirm])
+email = EmailField("email", {required: true, email: true})
 confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`,
     ],
     additionalRules: [
       `Today is ${today}.`,
-      "Use ONLY the components listed under Components. FormControl, Input, Select and SelectItem do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
+      "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as EmailField and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
     ],
   },
 });
@@ -402,7 +414,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 
 **Always pass `toolExamples` (or `examples`) and `additionalRules`.** Here is why:
 
-- **The prompt teaches React components your library lacks.** Whenever tools are present (`toolCalls` and `bindings` default on), `generateSystemPrompt` appends `## Interactive Filters` and `## Forms` sections written with react-ui's `FormControl`, `Input`, `Select`, `SelectItem`, and `Form("contact", submitBtn, [fields])`, whatever the library defines (lang-core `src/parser/prompt.ts`, `interactiveFiltersSection` and the `if (toolCalls && bindings)` block in `generatePrompt`). With only `tools`, the model writes `Form("booking", submitBtn, [FormControl(..., Input(...)), ...])`, which reports `excess-args` and `type-mismatch` on `Form` and drops the whole form. `toolExamples` does not remove those sections, so pass both the examples and the `additionalRules` line above. Name your own field components in that rule. The code path is shared, so a React app with a custom library that lacks those components gets the same sections.
+- **The prompt teaches React components your library lacks.** Whenever tools are present (`toolCalls` and `bindings` default on), `generateSystemPrompt` appends `## Interactive Filters` and `## Forms` sections written with react-ui's `FormControl`, `Input`, `Select`, `SelectItem`, and `Form("contact", submitBtn, [fields])`, and its Mutation rules show `TextContent("Saving...")`, whatever the library defines (lang-core `src/parser/prompt.ts`, `interactiveFiltersSection` and the `if (toolCalls && bindings)` block in `generatePrompt`). With only `tools`, the model writes `Form("booking", submitBtn, [FormControl(..., Input(...)), ...])`, which reports `excess-args` and `type-mismatch` on `Form` and drops the whole form. `toolExamples` does not remove those sections, so pass both the examples and the `additionalRules` line above. Name your own field components in that rule. The code path is shared, so a React app with a custom library that lacks those components gets the same sections.
 - `bindings: false` also removes those sections, but it removes `$variables`, `@Set`, and `@Reset` from the prompt too. Use it only for a library with no bindings.
 - **Today's date.** Without it the model guesses the year and writes a past date such as `date: "2025-07-24"` for "tomorrow". Build the prompt per request (or per day) so the date stays current.
 - **Examples teach the real shapes.** Write each example with your own components, positional arguments in declaration order, and your tool names. The model copies literal values from examples (such as the example's price, 89), so keep example data obviously sample data.
@@ -410,7 +422,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 - Read the generated prompt once (`console.log(systemPrompt)`): every component the prompt names must exist in your library.
 
 - `promptOptions.tools` replaces the spec's tools. To add tools the backend runs, list both: `[...(spec.tools ?? []), ...serverTools]`.
-- Route the model call through Gateway; see [ios.md](ios.md#7-export-the-spec-and-build-the-prompt-on-the-backend) for a streaming route and [gateway.md](gateway.md) for models, BYOK, and storage. Keep API keys on the backend; the app never holds one.
+- Route the model call through Gateway; see [ios.md](ios.md#7-export-the-spec-and-build-the-prompt-on-the-backend) for a streaming route and [gateway.md](gateway.md) for models, BYOK, and storage. Send the full prompt built above, not `cloud: true`: cloud mode sends only `examples`, `preamble`, and `additionalRules`, so the library's tools and `toolExamples` would be lost. Keep API keys on the backend; the app never holds one.
 - Stream pure OpenUI Lang to the app as SSE `data:` frames (`{"delta": ...}`, then `{"done": true}`, or `{"error": ...}`). No prose, no code fences. If the backend runs its own tools, send `: keep-alive` while they run and hold back a round's text until it ends without a tool call.
 - Send history with assistant turns as their OpenUI Lang, and a press's `context` and `formState` with the next user turn.
 
@@ -419,6 +431,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 One `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming = false` when the reply ends. The app owns the transport; for example, a ViewModel reading the backend's SSE with OkHttp:
 
 - **Reaching a local backend.** On the emulator, `localhost` is the emulator itself; the host machine is `10.0.2.2` (for example `http://10.0.2.2:3000/api/chat`). On a physical device, run `adb reverse tcp:3000 tcp:3000` and use `localhost`, or use the machine's LAN IP.
+- **Android 17 (targetSdk 37).** Reaching `10.0.2.2` or a LAN address needs the `ACCESS_LOCAL_NETWORK` permission, declared in the manifest and requested at run time; without it the request times out with no error. Or run `adb reverse tcp:3000 tcp:3000` and use `http://localhost:3000` on the emulator too, with cleartext allowed for `localhost`.
 - **Cleartext HTTP.** Android blocks plain `http://` by default. For a development backend, allow it for that host only with `res/xml/network_security_config.xml`:
 
   ```xml
@@ -565,7 +578,8 @@ openui-ksp rejects what the model cannot write, points at the declaration or par
 | `Color` | `String` (a colour name or hex) or an enum |
 | `Pair`, `Triple`, a plain class | a data class (an object) |
 | a view model, a service, a repository | read it in the body (`viewModel()`) or from a `CompositionLocal` |
-| `gap: Dp = Spacing.md`, `title: String = "$a b"` | a constant (`= 8.0`), or `= null` and the default in the body |
+| `gap: Dp = 8.dp` | `gap: Double = 8.0`, converted with `.dp` in the body (`Dp` is not a prop type) |
+| `gap: Double = Spacing.md`, `title: String = "$a b"` | a constant (`= 8.0`), or `= null` and the default in the body |
 | `value: OpenUIBinding<Int>? = null`, a binding with a default | `value: OpenUIBinding<Int?>` |
 | a union case not declared inside its `sealed interface` | declare it inside; the prompt lists cases in that order |
 | a union case that is a plain class | `@JvmInline value class X(val v: T)`, a data class, or a `data object` |
@@ -573,13 +587,12 @@ openui-ksp rejects what the model cannot write, points at the declaration or par
 | an `@OpenUIFunction` that is a member, an extension, or generic | a top-level, non-generic function |
 | an Int enum entry without an integer literal | `Low(1)` |
 | `openui { library = "X" }` naming a local or nested `val` | a top-level `val` or one in a top-level object |
-| `OpenUILibrary(components = listOf(::FlightCard))` | `FlightCardComponent` |
 
-Library mistakes found at run time throw `OpenUILibraryException` with the component, prop, action, or tool that does not match.
+Library mistakes found at run time throw `OpenUILibraryException` with the component, prop, action, or tool that does not match. `OpenUILibrary(components = listOf(::FlightCard))` is not a processor error but a Kotlin type error: register the generated `FlightCardComponent`.
 
 ## Common mistakes
 
-- **A lone component where a list is declared.** `Screen("Flights", FlightCard(...))` against `flights: FlightCard[]` is a `type-mismatch`, and nothing renders. Fix the KDoc or an example so the model writes `[FlightCard(...)]`. Do not loosen the prop to `OpenUIValue`.
+- **A lone component where a list is declared.** `Screen("Flights", FlightCard(...))` against `children: any[]` (or a typed `flights: FlightCard[]`) is a `type-mismatch`, and nothing renders. Fix the KDoc or an example so the model writes `[FlightCard(...)]`. Do not loosen the prop to `OpenUIValue`.
 - **Re-keying children.** A child's identity is its position, like a React key. Keys from props remount children and lose their state while streaming.
 - **Non-constant defaults.** Defaults must be literals, enum entries, `null`, or `listOf`/`emptyList()`/`mapOf()` of constants. Otherwise write `= null` and default in the body.
 - **Renaming a parameter.** The Kotlin name is the wire name. Keep the old one with `@OpenUIName("old")`. Add props at the end only; stored messages are positional.
@@ -589,7 +602,7 @@ Library mistakes found at run time throw `OpenUILibraryException` with the compo
 - **Wrong package names.** Imports are `com.openui.annotations.*` and `com.openui.compose.*`, the plugin id `com.openui`, the Maven group `com.openui`. The field type is `OpenUIField`, not `OpenUIFieldValue`.
 - **ViewModel holders never closed.** An `OpenUIStateHolder` the app keeps runs its message's fetches until `close()`; register it with `addCloseable` or close it when the message is removed.
 - **Streaming wrong.** Passing only the delta, one `OpenUIView` for several messages, or never sending `isStreaming = false` (queries never run, errors never arrive).
-- **A tool with a handler but not in `tools`.** It is not in the spec, so the model never calls it. A tool in the spec with no handler fails with `tool-not-found`.
+- **A tool with a handler but not in `tools`.** It is not in the spec, so the model never calls it. A tool in the spec with no handler fails with `tool-not-found` when `tools` is passed; without `tools`, the query stays empty and nothing is reported.
 - **Expecting the SDK to open links.** Handle `OpenUrl` in `onAction`.
 - **Model output uses `FormControl`, `Input`, `Select`, or `Form(name, button, [fields])`.** lang-core's prompt taught it react-ui's forms (section 7). Add the `additionalRules` line and examples in your components; do not add look-alike components.
 - **Sending only `humanFriendlyMessage`.** The `@ToAssistant` context is lost and the next turn does not know which item was pressed. Send `context` with the turn.

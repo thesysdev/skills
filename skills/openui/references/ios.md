@@ -7,7 +7,7 @@ Requirements: iOS 17 or macOS 14, Xcode 27 or later (Swift 6.4).
 ## Before acting
 
 1. Read `Package.swift` or the Xcode project's package list, and `Package.resolved`. Note the OpenUI revision.
-2. Read the checked-out package source, which wins over this guide: `packages/swift-lang/README.md` and `Sources/OpenUI/API/` in `.build/checkouts/openui/` (SwiftPM) or `~/Library/Developer/Xcode/DerivedData/<App>-*/SourcePackages/checkouts/openui/` (Xcode). If they disagree with this guide, follow the code and tell the user.
+2. Read the checked-out package source, which wins over this guide: `packages/swift-lang/README.md` and `packages/swift-lang/Sources/OpenUI/API/` in `.build/checkouts/openui/` (SwiftPM) or `~/Library/Developer/Xcode/DerivedData/<App>-*/SourcePackages/checkouts/openui/` (Xcode). If they disagree with this guide, follow the code and tell the user.
 3. Use only public API. Never `@testable import OpenUI` in app code, and never copy runtime internals.
 
 ## 1. Install
@@ -23,7 +23,7 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "0.1.0
 
 In Xcode: File > Add Package Dependencies, enter the URL, and add `OpenUI` to the app target.
 
-- **Versions:** the Swift package uses plain semver tags (`0.1.0`) in the openui repository. If `from:` does not resolve, list the repository's tags (`git ls-remote --tags https://github.com/thesysdev/openui`), pin to a revision, and tell the user.
+- **Versions:** the package has no release tag yet, so `from: "0.1.0"` does not resolve until the first release. Until then, clone the repository and add it by path (`.package(path: "../openui")`; the folder name is the package name, so keep it `openui`), or pin a branch or revision (`.package(url: "https://github.com/thesysdev/openui", branch: "main")` or `revision: "<sha>"`), and tell the user. Once `git ls-remote --tags https://github.com/thesysdev/openui` lists a plain `0.1.0` tag, use `from:`.
 - **Macros:** the first build asks to trust the `OpenUIMacros` plugin (Xcode: Trust & Enable). swift-syntax is used only at build time; none of it ships in the app.
 - **New Xcode 27 targets** enable `MemberImportVisibility`. `import OpenUI` re-exports the `OpenUILang` types an app touches (`OpenUIError` and its `code`, `message`, `hint`), so one import is enough. An older revision may still ask for `import OpenUILang` (see Diagnostics).
 - **`OpenUILang`** is the parser and headless runtime alone (Foundation only). Link it only for a non-SwiftUI client or for validating programs in tests.
@@ -54,23 +54,23 @@ struct FlightCard: View {
     }
 }
 
-/// A screen of results. Put every result in flights.
+/// A screen with a title and any components.
 @OpenUIComponent
 struct Screen: View {
     var title: String
-    var flights: [FlightCard]
+    var children: OpenUIChildren
     var body: some View {
         VStack(alignment: .leading) {
             Text(title).font(.headline)
-            ForEach(flights.indices, id: \.self) { flights[$0] }
+            children
         }
     }
 }
 ```
 
-A typed list such as `[FlightCard]` takes those components only. A root that mixes kinds (text, cards, a form) takes `var children: OpenUIChildren` instead.
+A root that mixes kinds (text, cards, a form) takes `OpenUIChildren`. A typed list such as `var flights: [FlightCard]` takes those components only, and the model must pass the list itself (`Screen("Flights", list)`), not a list inside a list.
 
-The prompt lists `Screen(title: string, flights: FlightCard[])` and `FlightCard(from: string, to: string, price?: number, cabin?: "economy" | "business", onBook?: ActionExpression)`.
+The prompt lists `Screen(title: string, children: any[])` and `FlightCard(from: string, to: string, price?: number, cabin?: "economy" | "business", onBook?: ActionExpression)`.
 
 | Swift | The model sees |
 | --- | --- |
@@ -88,7 +88,7 @@ The prompt lists `Screen(title: string, flights: FlightCard[])` and `FlightCard(
 - **Inline objects:** `@OpenUIModel(.inline) struct ImageRef { var src: String; var alt: String? }` prints `{src: string, alt?: string}` where it is used. Not registered.
 - **Unions:** `@OpenUIModel enum Leading { case text(String); case image(ImageRef); case card(FlightCard) }` prints `string | {...} | FlightCard`. A value decodes as the first case that fits; render it with `switch`.
 - **Records:** `[String: T]` prints `Record<string, T>`. A Swift dictionary does not keep the order the model wrote its keys in; see Common mistakes.
-- **Names:** `@OpenUIName("x")` sets the name the model sees, on a component, model, function, action, tool, or property: `@OpenUIName("body") var bodyText: String`. On a union, choice, or inline type it prints by name and sits once in `$defs`.
+- **Names:** `@OpenUIName("x")` sets the name the model sees, on a component, model, function, action, tool, or property: `@OpenUIName("body") var bodyText: String`. On a union, choice, or inline type it prints by name only: its cases sit once in the spec's `$defs`, which the prompt does not print. Describe the cases in the component's summary then, or leave the type unnamed so the prompt prints them inline.
 - **Rendering nothing:** return `OpenUIEmpty()`.
 - **Values:** `OpenUIValue` reads with `stringValue`, `numberValue`, `boolValue`, `arrayValue`, `value[key: "name"]`, and `decode(T.self)`.
 
@@ -130,7 +130,6 @@ struct LineChart: View {
 struct ImageRef { var src: String; var alt: String? }
 
 /// What leads a row: a text, an image, or a flight.
-@OpenUIName("Leading")
 @OpenUIModel
 enum Leading {
     case text(String)
@@ -156,7 +155,7 @@ struct ListRow: View {
 }
 ```
 
-The prompt lists `Series(name: string, values: number[])`, `LineChart(labels: string[], series: Series[])`, and `ListRow(leading: Leading, title: string)` with `Leading` defined once as `string | {src: string, alt?: string} | FlightCard`.
+The prompt lists `Series(name: string, values: number[])`, `LineChart(labels: string[], series: Series[])`, and `ListRow(leading: string | {src: string, alt?: string} | FlightCard, title: string)`. With `@OpenUIName("Leading")` on the enum, the prompt prints only `ListRow(leading: Leading, title: string)`: the cases are in the spec, not the prompt, so say them in `ListRow`'s summary (`/// A list row. leading is a text, an image {src, alt?}, or a FlightCard.`).
 
 - A named model may hold components and `OpenUIChildren`; an inline object may not. A model cannot be the root, or a tool's or action's data (use inline objects there).
 - A component or named model may hold itself (`var replies: [Comment]`). An inline object or a union may not; the macro says so.
@@ -212,7 +211,14 @@ Handle events on the view. A typed handler consumes its action; everything else 
 
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
     .openUILibrary(AppLibrary.library)
-    .onOpenUIAction(CopyToClipboard.self) { UIPasteboard.general.string = $0.text }
+    .onOpenUIAction(CopyToClipboard.self) { copy in
+        #if os(iOS)
+        UIPasteboard.general.string = copy.text
+        #else
+        NSPasteboard.general.clearContents()                // macOS
+        NSPasteboard.general.setString(copy.text, forType: .string)
+        #endif
+    }
     .onOpenUIAction { event in
         switch event {
         case .continueConversation(let text, let context, _):
@@ -361,7 +367,7 @@ OpenUIView(...)
 ```
 
 - Leave out `returns:` for a tool with no result. Tool data types are `@OpenUIModel(.inline)`.
-- Handlers run on the main actor, behind the app's own authentication. A handler that throws reports `tool-error`; a name with no handler reports `tool-not-found` when the model calls it.
+- Handlers run on the main actor, behind the app's own authentication. A handler that throws reports `tool-error`. With a handler or provider attached, a name nothing handles reports `tool-not-found` when the model calls it. With none attached (react-lang without a `toolProvider`), queries keep their defaults and `onOpenUIError` reports nothing, so attach the handlers on every message view.
 - A dynamic set (an MCP server's) is `.openUITools(provider)` with an `OpenUIToolProvider`, or `OpenUITools(["name": { args in ... }])`.
 - Queries run after the stream ends; while streaming they read null. Results are cached per message by tool and arguments.
 - Use string IDs: JSON numbers lose precision above 2^53.
@@ -372,7 +378,8 @@ OpenUIView(...)
 enum AppLibrary {
     static let library = OpenUILibrary(
         root: Screen.self,
-        components: [Screen.self, FlightCard.self, BookingForm.self, EmailField.self],
+        components: [Screen.self, FlightCard.self, SeatPicker.self, EmailField.self, BookingForm.self,
+                     AppForm.self, AppButton.self],
         componentGroups: [OpenUIGroup("Travel", [Screen.self, FlightCard.self], notes: ["- Show each result as a FlightCard."])],
         functions: [FormatPrice.self],
         actions: [CopyToClipboard.self],
@@ -408,12 +415,13 @@ const systemPrompt = generateSystemPrompt({
   library: spec,
   promptOptions: {
     tools: spec.tools ?? [],
-    // Examples in YOUR components. These fit Screen(title, children), FlightCard(from, to, price?, onBook?, details?),
-    // Form(name, children), SeatPicker(name, seats, rules?, value?), Button(label, action?).
+    // Examples in YOUR components. These fit the library above: Screen(title, children),
+    // FlightCard(from, to, price?, cabin?, onBook?), Form(name, children), SeatPicker(name, seats, rules?, value?),
+    // Button(label, action?).
     toolExamples: [
       `root = Screen("Flights LHR → CDG", [list])
 flights = Query("search_flights", {from: "LHR", to: "CDG", date: "2026-01-10"}, [])
-list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id), @OpenUrl(f.url)))`,
+list = @Each(flights, "f", FlightCard(f.from, f.to, f.price, "economy", @ToAssistant("Book flight " + f.id, {id: f.id})))`,
       `root = Screen("Book flight BA-304", [card, bookForm])
 card = FlightCard("LHR", "CDG", 89)
 bookForm = Form("booking", [seat, confirm])
@@ -422,7 +430,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
     ],
     additionalRules: [
       `Today is ${today}.`,
-      "Use ONLY the components listed under Components. FormControl, Input, Select and SelectItem do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
+      "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
     ],
   },
 });
@@ -430,14 +438,14 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 
 **Always pass `toolExamples` (or `examples`) and `additionalRules`.** Here is why:
 
-- **The prompt teaches React components your library lacks.** Whenever tools are present (`toolCalls` and `bindings` default on), `generateSystemPrompt` appends `## Interactive Filters` and `## Forms` sections written with react-ui's `FormControl`, `Input`, `Select`, `SelectItem`, and `Form("contact", submitBtn, [fields])`, whatever the library defines (lang-core `src/parser/prompt.ts`, `interactiveFiltersSection` and the `if (toolCalls && bindings)` block in `generatePrompt`). With only `tools`, the model writes `Form("booking", submitBtn, [FormControl(..., Input(...)), ...])`, which reports `excess-args` and `type-mismatch` on `Form` and drops the whole form. `toolExamples` does not remove those sections, so pass both the examples and the `additionalRules` line above. Name your own field components in that rule. The code path is shared, so a React app with a custom library that lacks those components gets the same sections.
+- **The prompt teaches React components your library lacks.** Whenever tools are present (`toolCalls` and `bindings` default on), `generateSystemPrompt` appends `## Interactive Filters` and `## Forms` sections written with react-ui's `FormControl`, `Input`, `Select`, `SelectItem`, and `Form("contact", submitBtn, [fields])`, and its Mutation rules show `TextContent("Saving...")`, whatever the library defines (lang-core `src/parser/prompt.ts`, `interactiveFiltersSection` and the `if (toolCalls && bindings)` block in `generatePrompt`). With only `tools`, the model writes `Form("booking", submitBtn, [FormControl(..., Input(...)), ...])`, which reports `excess-args` and `type-mismatch` on `Form` and drops the whole form. `toolExamples` does not remove those sections, so pass both the examples and the `additionalRules` line above. Name your own field components in that rule. The code path is shared, so a React app with a custom library that lacks those components gets the same sections.
 - `bindings: false` also removes those sections, but it removes `$variables`, `@Set`, and `@Reset` from the prompt too. Use it only for a library with no bindings.
 - **Today's date.** Without it the model guesses the year and writes a past date such as `date: "2025-07-24"` for "tomorrow". Build the prompt per request (or per day) so the date stays current.
 - **Examples teach the real shapes.** Write each example with your own components, positional arguments in declaration order, and your tool names. The model copies literal values from examples (such as the example's price, 89), so keep example data obviously sample data.
 - **Domain hints** that would be prop comments (airport codes, units, ID formats) go in the component summary or in `additionalRules`, since prop comments are not printed (section 2).
 - Read the generated prompt once (`console.log(systemPrompt)`): every component the prompt names must exist in your library.
 
-A backend route that streams the reply to the app as SSE `data: {"delta": ...}` frames, through Gateway:
+A backend route that streams the reply to the app as SSE `data: {"delta": ...}` frames, through Gateway. Send the full prompt as built above, not `generateSystemPrompt({ cloud: true, ... })`: cloud mode sends only `examples`, `preamble`, and `additionalRules`, so the library's tools and the `toolExamples` would be lost. Without cloud mode's config block Gateway has no library to check the reply against, so it routes the request without correcting it; check `onOpenUIError` in the app:
 
 ```ts
 import OpenAI from "openai";
@@ -608,7 +616,7 @@ The macros reject what the model cannot write, and name the fix. The common ones
 | `Color`, `Font` | an `OpenUIChoice` enum of names, mapped in `body` |
 | a tuple | an `@OpenUIModel(.inline)` struct |
 | `var gap: Double = Self.spacing`, `= Double.pi`, `= UUID().uuidString` | a literal (`= 8`) or an implicit member (`= .pi`, `= .large`), or `Double?` defaulted in `body` |
-| `let title = "x"` | `var title = "x"` (a `let` with a value is a constant, not a prop) |
+| `let title = "x"`, `var title = "x"` | `var title: String = "x"` (a `let` with a value is a constant, not a prop; a prop needs its type written) |
 | `private var title: String` | drop `private` |
 | `@OpenUIComponent` on a non-View struct or an enum | `@OpenUIModel` |
 | `@OpenUIModel` on a View | `@OpenUIComponent` |
@@ -623,14 +631,14 @@ Run-time library mistakes stop the app with `preconditionFailure("OpenUILibrary:
 
 ## Common mistakes
 
-- **A lone component where a list is declared.** `Screen("Flights", FlightCard(...))` against `flights: FlightCard[]` is a `type-mismatch`, and nothing renders. Fix the description or an example so the model writes `[FlightCard(...)]`. Do not loosen the prop to `OpenUIValue`.
+- **A lone component where a list is declared.** `Screen("Flights", FlightCard(...))` against `children: any[]` (or a typed `flights: FlightCard[]`) is a `type-mismatch`, and nothing renders. Fix the description or an example so the model writes `[FlightCard(...)]`. Do not loosen the prop to `OpenUIValue`.
 - **Keying children by content.** Use index identity (`ForEach(x.indices, id: \.self)`). Keys from props remount children and lose their state while streaming.
 - **Non-literal defaults.** `= Self.spacing`, `= Double.pi`, `= UUID().uuidString` are macro errors. Write a literal or an implicit member (`.pi`, `.large`), or an array of them; otherwise make the prop optional and default in `body`.
 - **Renaming a property.** The Swift name is the wire name. Keep the old one with `@OpenUIName("old")`. Add props at the end only; stored messages are positional.
 - **Ignoring macro diagnostics.** They name the fix: closures become `OpenUIActionPlan?` or `OpenUIChildren`, `@Binding` becomes `@OpenUIBinding`, `Date` and `URL` become `String`.
 - **Main-actor default isolation** (new Xcode 27 targets): write `nonisolated` on a function's `callAsFunction()`.
 - **Streaming wrong.** Passing only the delta, reusing one `OpenUIView` for several messages, or never sending `isStreaming: false` (queries never run, errors never arrive).
-- **A tool with a handler but not in `tools:`.** It is not in the spec, so the model never calls it. A tool in the spec with no handler fails with `tool-not-found`.
+- **A tool with a handler but not in `tools:`.** It is not in the spec, so the model never calls it. A tool in the spec with no handler fails with `tool-not-found` once any handler or provider is attached; with none attached, the query stays empty and nothing is reported.
 - **Expecting the SDK to open links.** `@OpenUrl` steps and tapped markdown links both arrive as `.openURL` in `.onOpenUIAction`; the app opens them.
 - **Relying on record key order.** `[String: V]` does not keep the order the model wrote. This matters only where order is shown, such as a chart that takes its default series from a record's keys: sort the keys, or declare an array of `@OpenUIModel` rows instead.
 - **Conforming your own type to `OpenUIPropValue`.** Unsupported: its requirements are for the macros. Use `@OpenUIModel`, `@OpenUIModel(.inline)`, a generated union, or `OpenUIChoice`.

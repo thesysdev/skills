@@ -167,7 +167,7 @@ The steps above use React. For other frameworks:
 - **Skip the React parts:** the `src/lib/openui.tsx` and `prompt-options.ts` files from step 2, the `@openuidev/react-*` packages, the React UI stylesheet, and the React snippets in step 4. Steps 1, 3, and 5 apply unchanged.
 - **The built-in libraries are React-only.** Define a small custom library with `@openuidev/vue-lang`, `@openuidev/svelte-lang`, or `@openuidev/angular-lang` (see [component-library.md](component-library.md)).
 - **Matching examples:** start from `examples/app-frameworks/vue`, `svelte`, or `angular` in the OpenUI repo. They show the renderer, action handling, and how the server builds the prompt from the same library.
-- **The spec:** `npx @openuidev/cli@latest generate` loads React library files. It cannot load a library that imports `.vue` or `.svelte` files or reads `import.meta.env` (it fails with `Cannot read properties of undefined (reading 'DEV')`). For other frameworks, follow the example:
+- **The spec:** `npx @openuidev/cli@latest generate` loads React library files. It cannot load a library that imports `.vue` or `.svelte` files (it fails with `No loader is configured for ".vue" files`) or reads `import.meta.env` (it fails with `Cannot read properties of undefined (reading 'DEV')`). For other frameworks, follow the example:
   - Keep the component schemas and prompt options in a shared file with no framework code.
   - In the browser, build the library with the framework package's `createLibrary`.
   - On the server, build the same library with `createLibrary` and `defineComponent` from `@openuidev/lang-core`, passing `component: null` for each component.
