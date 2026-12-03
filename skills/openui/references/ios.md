@@ -1,6 +1,6 @@
 # Render OpenUI in a SwiftUI app (iOS, macOS)
 
-Use this when the app is native Swift: an Xcode project or a `Package.swift`. The `OpenUI` Swift package parses OpenUI Lang while it streams and renders it with the app's own SwiftUI views. It follows `@openuidev/react-lang` 1.3. It ships no components, no chat UI, and no prompt builder: the app defines the library, the backend builds the prompt from the library's exported spec, and the app streams each assistant message into an `OpenUIView`.
+Use this when the app is native Swift: an Xcode project or a `Package.swift`. The `OpenUI` Swift package parses OpenUI Lang while it streams and renders it with the app's own SwiftUI views. It follows `@openuidev/react-lang` 1.3; the backend builds the prompt with `@openuidev/lang-core` 1.3 (1.2.0, the release on npm until then, builds the same prompt for the steps here). It ships no components, no chat UI, and no prompt builder: the app defines the library, the backend builds the prompt from the library's exported spec, and the app streams each assistant message into an `OpenUIView`.
 
 Requirements: iOS 17 or macOS 14, Xcode 27 or later (Swift 6.4).
 
@@ -24,7 +24,8 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "0.1.0
 In Xcode: File > Add Package Dependencies, enter the URL, and add `OpenUI` to the app target.
 
 - **Versions:** the package has no release tag yet, so `from: "0.1.0"` does not resolve until the first release. Until then, clone the repository and add it by path (`.package(path: "../openui")`; the folder name is the package name, so keep it `openui`), or pin a branch or revision (`.package(url: "https://github.com/thesysdev/openui", branch: "main")` or `revision: "<sha>"`), and tell the user. Once `git ls-remote --tags https://github.com/thesysdev/openui` lists a plain `0.1.0` tag, use `from:`.
-- **Macros:** the first build asks to trust the `OpenUIMacros` plugin (Xcode: Trust & Enable). swift-syntax is used only at build time; none of it ships in the app.
+- **Macros:** the first build asks to trust the `OpenUIMacros` plugin (Xcode: Trust & Enable). A command-line `xcodebuild` needs `-skipMacroValidation` instead; `swift build` and `swift test` need nothing. swift-syntax is used only at build time; none of it ships in the app.
+- **iOS build of a package:** `swift build` builds for macOS. Check the iOS build with `xcodebuild -scheme <Package> -destination 'generic/platform=iOS Simulator' -skipMacroValidation build`.
 - **New Xcode 27 targets** enable `MemberImportVisibility`. `import OpenUI` re-exports the `OpenUILang` types an app touches (`OpenUIError` and its `code`, `message`, `hint`), so one import is enough. An older revision may still ask for `import OpenUILang` (see Diagnostics).
 - **`OpenUILang`** is the parser and headless runtime alone (Foundation only). Link it only for a non-SwiftUI client or for validating programs in tests.
 
@@ -78,6 +79,7 @@ The prompt lists `Screen(title: string, children: any[])` and `FlightCard(from: 
 | `var x: T?` or `var x: T = <literal>` | `x?: T` (the literal is the schema default) |
 | `enum E: String, OpenUIChoice` (or `Int`) | the raw values, `"a" \| "b"` |
 | `[T]`, `[String: T]` | `T[]`, `Record<string, T>` |
+| `var card: FlightCard?` | `card?: FlightCard`: that component only |
 | `[FlightCard]` | `FlightCard[]`: those components only |
 | `OpenUIChildren` | `any[]`: any components and values |
 | `OpenUIActionPlan?` | `ActionExpression` |
@@ -85,8 +87,8 @@ The prompt lists `Screen(title: string, children: any[])` and `FlightCard(from: 
 | `OpenUIValue?` | `any` |
 
 - **Models:** `@OpenUIModel struct Series { var name: String; var values: [Double] }` is named data a parent reads (`Series(name: string, values: number[])`). It is registered like a component and renders nothing.
-- **Inline objects:** `@OpenUIModel(.inline) struct ImageRef { var src: String; var alt: String? }` prints `{src: string, alt?: string}` where it is used. Not registered.
-- **Unions:** `@OpenUIModel enum Leading { case text(String); case image(ImageRef); case card(FlightCard) }` prints `string | {...} | FlightCard`. A value decodes as the first case that fits; render it with `switch`.
+- **Inline objects:** `@OpenUIModel(.inline) struct ImageRef { var src: String; var alt: String? }` prints `{src: string, alt?: string}` where it is used. Not registered. Its memberwise initializer is internal, so another module (a test target) cannot build one: add `public init(...)` in an extension. An init inside the struct is a macro error.
+- **Unions:** `@OpenUIModel enum Leading { case text(String); case image(ImageRef); case card(FlightCard) }` prints `string | {...} | FlightCard`. A value decodes as the first case that fits; render it with `switch`. Two cases of the same shape (two `String` cases, two inline objects with the same required keys) make the second unreachable. A case cannot take `@OpenUIName` (the macro error talks about choices); rename the case's type instead.
 - **Records:** `[String: T]` prints `Record<string, T>`. A Swift dictionary does not keep the order the model wrote its keys in; see Common mistakes.
 - **Names:** `@OpenUIName("x")` sets the name the model sees, on a component, model, function, action, tool, or property: `@OpenUIName("body") var bodyText: String`. On a union, choice, or inline type it prints by name only: its cases sit once in the spec's `$defs`, which the prompt does not print. Describe the cases in the component's summary then, or leave the type unnamed so the prompt prints them inline.
 - **Rendering nothing:** return `OpenUIEmpty()`.
@@ -219,7 +221,7 @@ OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state
         NSPasteboard.general.setString(copy.text, forType: .string)
         #endif
     }
-    .onOpenUIAction { event in
+    .onOpenUIAction { (event: OpenUIActionEvent) in
         switch event {
         case .continueConversation(let text, let context, _):
             // context: the @ToAssistant context (OpenUIValue?); formState: an OpenUIState?, not an OpenUIValue
@@ -235,6 +237,7 @@ OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state
 - **`@OpenUrl` and tapped markdown links reach the app as `.openURL`.** The SDK never opens a link itself, and passes only http and https. Check the URL before opening it.
 - **`.continueConversation(message, context, _)`:** send `message` (the same as `humanFriendlyMessage`) as the next user turn, **with `context`** and with `formName` and `formState` when the press came from a form. `context` is the second argument of `@ToAssistant("Book this flight", {id: f.id, airline: f.airline})`: the only record of which item was pressed. Drop it and the model has to guess on the next turn, and may book a different flight. Serialize it with `context?.jsonString`. `formState` is an `OpenUIState?` (`{"form": {"field": {"value": ...}}}`); serialize it with `.json`. `params` is an `OpenUIValue` (`.jsonString`): `{context}` for this case.
 - **One way to write the user turn:** `message`, then `Context: <context JSON>` and `Form state: <formState JSON>` on their own lines when present. React's chat sends the same three values (`buildActionUserMessage` in react-ui). The model reads plain text; any clear format works if every turn uses the same one.
+- Like react-lang, two fast presses of a button send two events; guard double submits in your `.onOpenUIAction` handler (or your button) if each press costs a model turn.
 
 ## 4. Forms
 
@@ -366,7 +369,7 @@ OpenUIView(...)
     .openUITool(SearchFlights.self) { args in try await api.searchFlights(args.from, args.to, args.date) }
 ```
 
-- Leave out `returns:` for a tool with no result. Tool data types are `@OpenUIModel(.inline)`.
+- Leave out `returns:` for a tool with no result. Tool data types (arguments and result) are `@OpenUIModel(.inline)`; a named `@OpenUIModel` is not allowed there. Android spells the same rule as a plain data class.
 - Handlers run on the main actor, behind the app's own authentication. A handler that throws reports `tool-error`. With a handler or provider attached, a name nothing handles reports `tool-not-found` when the model calls it. With none attached (react-lang without a `toolProvider`), queries keep their defaults and `onOpenUIError` reports nothing, so attach the handlers on every message view.
 - A dynamic set (an MCP server's) is `.openUITools(provider)` with an `OpenUIToolProvider`, or `OpenUITools(["name": { args in ... }])`.
 - Queries run after the stream ends; while streaming they read null. Results are cached per message by tool and arguments.
@@ -393,13 +396,19 @@ enum AppLibrary {
 
 ## 7. Export the spec and build the prompt on the backend
 
-Export `library.specJSON` from a unit test and commit it beside the backend:
+Export `library.specJSON` from a unit test. This writes `openui-spec.json` at the package root (`Tests/<Target>/<File>.swift` is three levels down); point the URL at the backend's folder, or copy the file there, and commit it:
 
 ```swift
-@MainActor func testExportSpec() throws {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("openui-spec.json")
-    try OpenUI.exportSpec(AppLibrary.library, to: url)
+import OpenUI
+import XCTest
+@testable import App   // or a plain import when AppLibrary is public
+
+final class SpecExportTests: XCTestCase {
+    @MainActor func testExportSpec() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        try OpenUI.exportSpec(AppLibrary.library, to: root.appendingPathComponent("openui-spec.json"))
+    }
 }
 ```
 
@@ -440,6 +449,8 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 
 - **The prompt teaches React components your library lacks.** Whenever tools are present (`toolCalls` and `bindings` default on), `generateSystemPrompt` appends `## Interactive Filters` and `## Forms` sections written with react-ui's `FormControl`, `Input`, `Select`, `SelectItem`, and `Form("contact", submitBtn, [fields])`, and its Mutation rules show `TextContent("Saving...")`, whatever the library defines (lang-core `src/parser/prompt.ts`, `interactiveFiltersSection` and the `if (toolCalls && bindings)` block in `generatePrompt`). With only `tools`, the model writes `Form("booking", submitBtn, [FormControl(..., Input(...)), ...])`, which reports `excess-args` and `type-mismatch` on `Form` and drops the whole form. `toolExamples` does not remove those sections, so pass both the examples and the `additionalRules` line above. Name your own field components in that rule. The code path is shared, so a React app with a custom library that lacks those components gets the same sections.
 - `bindings: false` also removes those sections, but it removes `$variables`, `@Set`, and `@Reset` from the prompt too. Use it only for a library with no bindings.
+- **A library with `@OpenUIBinding` props and no tools needs `bindings: true` in `promptOptions`.** `bindings` defaults to on only when tools are present, so without tools the prompt never teaches `$note = ""` declarations, `@Set`, or `@Reset`, and the model cannot wire a field to a `$variable`. With no tools, `bindings: true` adds those and the built-in functions, but not the `## Forms` and `## Interactive Filters` sections, which need tools too. Also show a `$variable` declaration in an example.
+- **The Action section's examples always use `Button(...)`** when the section is printed (`Button("Ask", @ToAssistant(...))`), whatever the library defines. If your button has another name, or the model should press something else, show your own control with an action in `examples` and name it in `additionalRules`.
 - **Today's date.** Without it the model guesses the year and writes a past date such as `date: "2025-07-24"` for "tomorrow". Build the prompt per request (or per day) so the date stays current.
 - **Examples teach the real shapes.** Write each example with your own components, positional arguments in declaration order, and your tool names. The model copies literal values from examples (such as the example's price, 89), so keep example data obviously sample data.
 - **Domain hints** that would be prop comments (airport codes, units, ID formats) go in the component summary or in `additionalRules`, since prop comments are not printed (section 2).
@@ -488,7 +499,7 @@ One `OpenUIView` per assistant message. Pass the whole text so far on every chun
 struct Delta: Decodable { let delta: String? }
 
 @MainActor
-func stream(_ message: ChatMessage, request: URLRequest) async {
+func stream(_ message: ChatMessage, request: URLRequest, chat: ChatModel) async {
     defer { message.isStreaming = false }
     do {
         let (bytes, _) = try await URLSession.shared.bytes(for: request)
@@ -507,7 +518,7 @@ func stream(_ message: ChatMessage, request: URLRequest) async {
 The message model and its view:
 
 ```swift
-@Observable final class ChatMessage: Identifiable {
+@MainActor @Observable final class ChatMessage: Identifiable {
     let id = UUID()
     var text = ""
     var isStreaming = true
@@ -516,6 +527,7 @@ The message model and its view:
 
 struct AssistantMessage: View {
     @Bindable var message: ChatMessage
+    let chat: ChatModel                    // the app's own chat model: send, handle, report
     var body: some View {
         OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
             .openUILibrary(AppLibrary.library)
@@ -552,7 +564,8 @@ OpenUIView(message.text, isStreaming: message.isStreaming) { scope in
 
 - Keep one `OpenUIState` per message, in the message model. One shared state for the whole chat mixes messages.
 - An empty state is `OpenUIState([:])` (there is no `OpenUIState()`): `@State private var state = OpenUIState([:])` for a single view, or a property of the message model as above.
-- Persist `state.json`; restore with `try OpenUIState(json:)`, which throws on invalid JSON or JSON that is not an object.
+- Persist `state.json` (a `String`); restore with `try OpenUIState(json:)`, which throws on invalid JSON or JSON that is not an object. It is a JSON object: `$` keys are `$variables`, other keys are forms, as in `{"$priority": "normal", "booking": {"email": {"value": "a@example.com"}}}`.
+- To save on every change, give `state:` a `Binding` whose setter persists: `Binding(get: { message.state }, set: { message.state = $0; store.save($0.json, for: message.id) })`.
 
 ### Errors
 
@@ -582,7 +595,9 @@ import OpenUILang
 let library = try Library(json: LangText(AppLibrary.library.specJSON))
 var stream = library.stream()
 _ = stream.push(LangText(program))   // program: String; a literal converts by itself
-let result = stream.finish()          // check the result's errors and that the root resolved
+let result = stream.finish()
+XCTAssertTrue(result.meta.errors.isEmpty, "\(result.meta.errors)")   // there is no result.errors
+XCTAssertNotNil(result.root)
 ```
 
 ## Differences from React
@@ -597,7 +612,7 @@ Typed props make the native renderers stricter than react-lang by design:
 - Inline objects keep only their declared keys. Record values of the wrong type are left out. An `Int` prop given 2.6 reads 3 with a `type-mismatch` warning. A typed number list cannot hold null; declare `[Double?]`.
 - A typed enum cannot hold a partial value while streaming; it is checked when its text is complete.
 - A form with nothing stored submits `{}`, not the page state. A shown literal value is stored and submitted. A form renamed by an edit drops its old entry.
-- `onStateUpdate` fires once per field edit (react-lang twice). Defaults are never written to the state.
+- `onStateUpdate` fires once per field edit (react-lang twice). Declared defaults alone never write the state; once a user change writes it, the saved state holds every `$variable`, declared defaults included (`"$priority": "normal"`), as react-lang's does.
 - `mergeStatements` skips an incomplete patch statement (unclosed string or bracket) instead of merging it.
 - Plans and fetches stop when the message is replaced or its view is gone; a mutation in flight completes, the steps after it do not run. An off-screen view stays alive; only polling pauses.
 - Names are own keys: `constructor` and `__proto__` are ordinary names.
@@ -654,9 +669,83 @@ Run-time library mistakes stop the app with `preconditionFailure("OpenUILibrary:
 1. `swift build` (or an Xcode build) succeeds with no macro errors.
 2. The spec export test writes `openui-spec.json`; read its signatures: names, prop order, required props, root, tools.
 3. Build the prompt with lang-core from that file and read it: every component it names (including in `## Forms` and `## Interactive Filters`) must be yours or ruled out by `additionalRules`, and your examples and today's date must be in it.
-4. In a test, host `OpenUIView(program, isStreaming: false)` with the library for a few hand-written programs, and assert `onOpenUIError` reports nothing.
+4. In a test, host `OpenUIView(program, isStreaming: false)` with the library for a few hand-written programs, and assert `onOpenUIError` reports nothing (it fires with `[]` for a clean program). Recipe below.
 5. Stream a real reply and check that the root renders before its children arrive, that presses reach `onOpenUIAction`, and that `onOpenUIError` ends with an empty list.
 6. Press an item's action, then check the next request: it carries the `@ToAssistant` context and the form state, and the model's reply refers to the item pressed.
+
+### Test a view under `swift test`
+
+On macOS, `swift test` can host a view in a real window; SwiftUI runs `onAppear`, `.task`, and queries while the test spins the run loop. The accessibility tree of an `NSHostingView` is empty there, so assert through callbacks and small test-only components, not by finding text:
+
+```swift
+import AppKit
+import OpenUI
+import SwiftUI
+import XCTest
+
+@MainActor final class Host {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 900),
+                          styleMask: [.titled], backing: .buffered, defer: false)
+    init<V: View>(_ view: V) {
+        window.isReleasedWhenClosed = false          // else closing it in tearDown crashes
+        let hosting = NSHostingView(rootView: view.frame(width: 480, height: 900))
+        hosting.sizingOptions = []                   // a fixed frame: a tall form lays out fully
+        window.contentView = hosting
+        window.orderFront(nil)
+    }
+    func close() { window.close() }
+}
+
+/// Spins the main run loop until `done` or the timeout; returns `done()`.
+@MainActor func spin(timeout: TimeInterval = 5, until done: () -> Bool = { false }) -> Bool {
+    let end = Date().addingTimeInterval(timeout)
+    while !done() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+    return done()
+}
+
+@MainActor final class RenderTests: XCTestCase {
+    func testProgramRendersClean() {
+        var reports: [[OpenUIError]] = []
+        let host = Host(OpenUIView(program, isStreaming: false)
+            .openUILibrary(AppLibrary.library)
+            .onOpenUIError { reports.append($0) })
+        defer { host.close() }
+        XCTAssertTrue(spin { !reports.isEmpty })
+        _ = spin(timeout: 0.3)                       // let queries and late errors settle
+        XCTAssertTrue(reports.allSatisfy(\.isEmpty), "\(reports)")
+    }
+}
+```
+
+- Run a broken program once too (`root = Screen("x", [Nope()])`) and assert it reports errors, so a clean result means something.
+- **Pressing and typing.** Add test-only components to a test library (`AppLibrary.library.extend(components: [AutoPress.self, AutoType.self], componentGroups: [], functions: [], actions: [], tools: [])`) and put them in the program. One presses its action when it appears, one types into a bound field:
+
+  ```swift
+  /// Test only: presses its action once.
+  @OpenUIComponent
+  struct AutoPress: View {
+      var label: String
+      var action: OpenUIActionPlan?
+      @Environment(\.openUITrigger) private var trigger
+      var body: some View { Text(label).task { trigger(label, action, validateForm: false) } }
+  }
+
+  /// Test only: types text into a bound field.
+  @OpenUIComponent
+  struct AutoType: View {
+      var name: String
+      var text: String
+      @OpenUIBinding var value: String?
+      var body: some View {
+          OpenUIFormField(name, value: $value, rules: nil) { field in
+              Text(field.value ?? "").task { field.value = text }
+          }
+      }
+  }
+  ```
+
+  Then assert on what `.onOpenUIAction`, the tool handlers, and the `state:` binding received. For saved state, host a fresh view with the saved JSON and read the value back with a test-only component.
+- An iOS UI test (XCUITest in an app target) can find text and tap; use it when the app already has one.
 
 ## Sources
 

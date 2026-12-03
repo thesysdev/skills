@@ -109,7 +109,7 @@ Whatever the chat UI, the renderer needs:
 - **The same library as the server.** Import `library` from `src/lib/openui.tsx`.
 - **The styles,** when using the built-in library. Import `@openuidev/react-ui/styles/index.css` once, from the global stylesheet. With Tailwind v4, import `@openuidev/react-ui/layered/styles/index.css` instead.
 - **`isStreaming`,** true until the response stream closes.
-- **`onAction`.** Without it, buttons and forms in the generated UI do nothing.
+- **`onAction`.** Without it, buttons and forms in the generated UI do nothing. Like react-lang, two fast presses of a button send two events; guard double submits in your `onAction` handler (or your button) if each press costs a model turn.
 
 assistant-ui:
 
