@@ -31,12 +31,12 @@ Add `mavenLocal()` to both `pluginManagement.repositories` and `dependencyResolu
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")   // required
-    id("com.openui") version "0.0.1"
+    id("com.openui") version "0.1.0"
 }
 openui { library = "AppLibrary" }               // the library openuiExportSpec writes
 ```
 
-- Coordinates: Maven group `com.openui`, plugin id `com.openui`, version `0.0.1`. Packages: `com.openui.annotations` (annotations), `com.openui.compose` (runtime), `com.openui.lang` (parser).
+- Coordinates: Maven group `com.openui`, plugin id `com.openui`, version `0.1.0`. Packages: `com.openui.annotations` (annotations), `com.openui.compose` (runtime), `com.openui.lang` (parser).
 - Instead of `mavenLocal()`, `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/folder` publishes to a folder you add as `maven { url = uri("/path/to/folder") }`.
 - Add no KSP plugin line and no `openui` or `openui-ksp` dependency: the plugin adds them at its own version.
 - The SDK README lists the only supported Gradle, Kotlin, AGP, KSP, Compose, and SDK levels (minSdk 26, JDK 17). Check the project against it before upgrading anything.
