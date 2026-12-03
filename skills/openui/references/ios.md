@@ -25,7 +25,7 @@ In Xcode: File > Add Package Dependencies, enter the URL, and add `OpenUI` to th
 
 - **Versions:** the Swift package uses plain semver tags (`0.1.0`) in the openui repository. If `from:` does not resolve, list the repository's tags (`git ls-remote --tags https://github.com/thesysdev/openui`), pin to a revision, and tell the user.
 - **Macros:** the first build asks to trust the `OpenUIMacros` plugin (Xcode: Trust & Enable). swift-syntax is used only at build time; none of it ships in the app.
-- **New Xcode 26 targets** enable `MemberImportVisibility`. `import OpenUI` re-exports the `OpenUILang` types an app touches (`OpenUIError` and its `code`, `message`, `hint`), so one import is enough. An older revision may still ask for `import OpenUILang` (see Diagnostics).
+- **New Xcode 27 targets** enable `MemberImportVisibility`. `import OpenUI` re-exports the `OpenUILang` types an app touches (`OpenUIError` and its `code`, `message`, `hint`), so one import is enough. An older revision may still ask for `import OpenUILang` (see Diagnostics).
 - **`OpenUILang`** is the parser and headless runtime alone (Foundation only). Link it only for a non-SwiftUI client or for validating programs in tests.
 
 ## 2. Define the library
@@ -628,7 +628,7 @@ Run-time library mistakes stop the app with `preconditionFailure("OpenUILibrary:
 - **Non-literal defaults.** `= Self.spacing`, `= Double.pi`, `= UUID().uuidString` are macro errors. Write a literal or an implicit member (`.pi`, `.large`), or an array of them; otherwise make the prop optional and default in `body`.
 - **Renaming a property.** The Swift name is the wire name. Keep the old one with `@OpenUIName("old")`. Add props at the end only; stored messages are positional.
 - **Ignoring macro diagnostics.** They name the fix: closures become `OpenUIActionPlan?` or `OpenUIChildren`, `@Binding` becomes `@OpenUIBinding`, `Date` and `URL` become `String`.
-- **Main-actor default isolation** (new Xcode 26 targets): write `nonisolated` on a function's `callAsFunction()`.
+- **Main-actor default isolation** (new Xcode 27 targets): write `nonisolated` on a function's `callAsFunction()`.
 - **Streaming wrong.** Passing only the delta, reusing one `OpenUIView` for several messages, or never sending `isStreaming: false` (queries never run, errors never arrive).
 - **A tool with a handler but not in `tools:`.** It is not in the spec, so the model never calls it. A tool in the spec with no handler fails with `tool-not-found`.
 - **Expecting the SDK to open links.** `@OpenUrl` steps and tapped markdown links both arrive as `.openURL` in `.onOpenUIAction`; the app opens them.

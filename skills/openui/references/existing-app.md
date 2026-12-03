@@ -211,7 +211,7 @@ The steps above use React. For other frameworks:
   - `<openui-renderer [response] [library] [isStreaming] (action)>` is the renderer; `(error)`, `(parseResult)`, and `(stateUpdate)` are its other outputs.
   - Inside a component, `injectOpenUiContext().triggerAction(...)` fires an action.
 - **Vue and Svelte:** see each package's README for the renderer's props and events.
-- **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/vue-lang`, `@openuidev/svelte-lang`, and `@openuidev/angular-lang` 0.5 depend on `lang-core` ~1.3. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
+- **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/vue-lang`, `@openuidev/svelte-lang`, and `@openuidev/angular-lang` 1.3 depend on `lang-core` ~1.3. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
 - **Actions:** the renderer emits the same action events as React. Handle `continue_conversation` and `open_url` the same way.
 
 In Next.js App Router, put `"use client"` at the top of any file that renders `Renderer` or `AgentInterface`. In Vite or strict TypeScript, CSS imports need `/// <reference types="vite/client" />` or `declare module "*.css";`.
