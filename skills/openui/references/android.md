@@ -70,6 +70,7 @@ openui { library = "AppLibrary" }               // the library openuiExportSpec 
 - Add no KSP plugin line and no `openui` or `openui-ksp` dependency: the plugin adds them at its own version.
 - The SDK README lists the only supported Gradle, Kotlin, AGP, KSP, Compose, and SDK levels (minSdk 26, JDK 17). Check the project against it before upgrading anything.
 - Compose: use AndroidX Compose 1.12.1 or later, or a Compose BOM that includes it. The SDK depends on Compose Multiplatform 1.12.2, which is AndroidX Compose 1.12 on Android.
+- Compose 1.12.1 requires `compileSdk = 37` (the SDK README lists 37.2); with a lower compileSdk the first `assembleDebug` fails. targetSdk can stay lower.
 - Tell the user the install is local until the artifacts are published.
 
 ## 2. Define the library
