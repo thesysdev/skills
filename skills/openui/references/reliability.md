@@ -16,7 +16,7 @@ In code, `<Renderer onError={(errors) => …} />` receives the same errors, and 
 
 ## Track errors in production (Reliability Monitoring)
 
-- **Through Gateway or Autofix:** tracking is automatic. Open the [Reliability dashboard](https://console.thesys.dev/reliability); no SDK is needed.
+- **Through Gateway or Autofix:** tracking is automatic. Open the [Reliability dashboard](https://console.thesys.dev/reliability); no SDK is needed. Integration setup controls are on this page, not on a separate setup page.
 - **Neither:** install `@openuidev/observability-cloud` in the app that renders OpenUI and initialize it once, before rendering:
 
   ```ts
@@ -27,6 +27,8 @@ In code, `<Renderer onError={(errors) => …} />` receives the same errors, and 
 
   The SDK uses a **client key** from the [client keys page](https://console.thesys.dev/client-api-keys). Client keys are meant for the browser; never use `THESYS_API_KEY` here. The user creates the client key.
 - The SDK also works alongside Gateway or Autofix to capture parsing and rendering signals from the browser.
+
+If the SDK rejects a key or production events are missing, see [Fix API errors](errors.md#gateway-billing-and-reliability).
 
 ## Fix the cause
 

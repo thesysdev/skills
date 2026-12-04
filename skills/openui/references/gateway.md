@@ -31,6 +31,8 @@ To use an OpenAI, Anthropic, or Google subscription through Gateway, an organiza
 - The app keeps authenticating with `THESYS_API_KEY`. No code changes.
 - Only organization admins can add keys. Explain which credential the console asks for without prescribing fields (for example Google's), let the user enter it, and continue after they confirm.
 
+If a provider rejects a BYOK key or rate-limits it, [diagnose the API error](errors.md#gateway-billing-and-reliability) before asking the user to act.
+
 ## Generate OpenUI Lang
 
 Send the system prompt built from the library spec as the first message:
