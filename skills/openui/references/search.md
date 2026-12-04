@@ -49,7 +49,7 @@ Errors look like `{ error: { message, type, param } }`:
 
 - `400`: the body is invalid. `message` is a list of every problem.
 - `401`: the key is missing or invalid.
-- `429`: the organization is out of credits, has reached its spend limit, or has billing suspended. Retrying does not help; tell the user to add credits.
+- `429`: the organization is out of credits, has reached a limit, or has billing suspended. Retrying does not help. Show the user `message`, which names the Console page that fixes it: [Limits](https://console.thesys.dev/limits) for a limit, [Credits](https://console.thesys.dev/credits) to add credits.
 - `500`: the search provider failed. Nothing is charged; retry once.
 
 ## Use as a tool
