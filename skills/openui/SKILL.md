@@ -77,7 +77,7 @@ A refused request carries an `error` with a `type` and a `message`. A streaming 
 
 | `type` | What happened | What to do |
 | --- | --- | --- |
-| `limit_exceeded` | A plan limit (API calls) or the org's spend limit; the `message` says which | [Limits](https://console.thesys.dev/limits) shows every limit and when it resets. Raise a spend limit at [Credits](https://console.thesys.dev/credits); change the plan at [Plans](https://console.thesys.dev/plans). Switching models does not help |
+| `limit_exceeded` | A plan limit (API calls) or the org's spend limit; the `message` says which | [Limits](https://console.thesys.dev/limits) shows every limit and when it resets. Plan limit: change the plan at [Plans](https://console.thesys.dev/plans); it counts every call, so switching models or using BYOK does not help. Spend limit: raise it at [Credits](https://console.thesys.dev/credits); it pauses only requests billed to credits, so models on the user's own provider key ([BYOK](https://console.thesys.dev/byok)) keep working |
 | `promotion_blocked` | A free-model allowance ran out; the `message` gives the reset time | Wait for the reset, or switch to a paid model (billed to credits) or the user's own provider key at [BYOK](https://console.thesys.dev/byok) |
 | `insufficient_balance`, `org_blocked` | Out of credits, or only free models allowed | [Credits](https://console.thesys.dev/credits). Suggest [BYOK](https://console.thesys.dev/byok) only when a model was refused: inbuilt tools and Autofix always use credits |
 | `org_inactive`, `enrollment_incomplete` | Billing is paused or not set up | [Credits](https://console.thesys.dev/credits) |
