@@ -27,6 +27,7 @@ OpenUI turns model output into user interfaces. The model writes **OpenUI Lang**
 | Add generative UI to an app they already have | [references/existing-app.md](references/existing-app.md) |
 | Connect a backend to OpenUI Gateway | [references/gateway.md](references/gateway.md) |
 | Keep an app that already uses the Responses API | [references/gateway-responses.md](references/gateway-responses.md) |
+| Debug an API, credits, BYOK, dashboard, or Reliability error | [references/errors.md](references/errors.md) |
 | Add web search or image search tools to an agent | [references/search.md](references/search.md) |
 | Define or change the components the model can use | [references/component-library.md](references/component-library.md) |
 | Customize the Agent Interface chat UI: layout, slots, storage, adapters | [references/agent-interface.md](references/agent-interface.md) |
@@ -66,6 +67,10 @@ Use `pnpm dlx`, `bunx`, or `yarn dlx` in place of `npx` when the project uses th
 ### Never handle API keys
 
 Only the user creates API keys. Ask them to run `npx @openuidev/cli@latest generate-api-key` in their own terminal, or to create a key in the [Thesys Console](https://console.thesys.dev/keys) and save it as `THESYS_API_KEY`. Never invent, print, echo, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
+
+### When a human must act: one URL
+
+Fix code-side problems yourself. For a console action, use [the error guide](references/errors.md) to pick one exact HTTPS URL and tell the user what to click in one sentence. Never ask for or read keys; keep building what is not blocked and verify the fix after the user confirms.
 
 ### Keep what an existing app already has
 
