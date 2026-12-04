@@ -69,17 +69,23 @@ Only the user creates API keys. Ask them to run `npx @openuidev/cli@latest gener
 
 ### Send API errors to the place that fixes them
 
-A refused request says what happened and, when a page of the Thesys Console fixes it, names that page. Show the user the message and link the page. Retrying does not help unless the table says so. A streaming request is refused inside the stream: an error chunk `{"error": {"message", "type", "code"}}`, where `code` is the HTTP status (the Responses API sends an `error` event). Read it the same way.
+A refused request carries an `error` with a `type` and a `message`. A streaming chat completion is refused inside the stream, as an error chunk `{"error": {"message", "type", "code"}}` where `code` is the HTTP status. A streaming Responses request gets an `error` event with the status as `code` and the same `message` but no refusal `type`; decide from the `message` there.
 
-| The request was refused because… | What to do |
-| --- | --- |
-| A limit was reached (`429`): the plan's API calls, a free-model daily or monthly allowance, or the spend limit | [Limits](https://console.thesys.dev/limits) shows every limit, how much is used, and when each resets |
-| The organization is out of credits, or its billing is paused or not set up | [Credits](https://console.thesys.dev/credits). Suggest [BYOK](https://console.thesys.dev/byok) only when a model was refused: inbuilt tools and Autofix always use credits |
-| The plan has to change | [Plans](https://console.thesys.dev/plans) |
-| The API key is missing, wrong, or refused (`401`/`403`) | The user creates a key at [API keys](https://console.thesys.dev/keys), or runs `npx @openuidev/cli@latest generate-api-key` in their own terminal. A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
-| The error's `type` starts with `byok_` | It came from the user's own provider account, not from Gateway. `byok_key_rejected`: update the key at [BYOK](https://console.thesys.dev/byok). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: the provider's limit or outage; back off and retry |
+- **Decide by `type`, not by status.** Every billing refusal is a `429`, whatever its cause, so the status alone sends the user to the wrong page.
+- **Show the user the `message` as it is**, in the app's error output and in what you tell them. It says which limit was hit, when it resets, and the Thesys Console page that fixes it. Add your advice after it; never replace it with your own guess. Two refusals can share a `type` (a plan limit and a spend limit are both `limit_exceeded`); the `message` tells them apart.
+- **Retrying does not help** unless the table says so.
 
-Invoices and payment methods are on [Plans & Billing](https://console.thesys.dev/plans-and-billing). Only organization admins can open Credits, Limits, and Plans & Billing; ask the user to involve an admin if they cannot.
+| `type` | What happened | What to do |
+| --- | --- | --- |
+| `limit_exceeded` | A plan limit (API calls) or the org's spend limit; the `message` says which | [Limits](https://console.thesys.dev/limits) shows every limit and when it resets. Raise a spend limit at [Credits](https://console.thesys.dev/credits); change the plan at [Plans](https://console.thesys.dev/plans). Switching models does not help |
+| `promotion_blocked` | A free-model allowance ran out; the `message` gives the reset time | Wait for the reset, or switch to a paid model (billed to credits) or the user's own provider key at [BYOK](https://console.thesys.dev/byok) |
+| `insufficient_balance`, `org_blocked` | Out of credits, or only free models allowed | [Credits](https://console.thesys.dev/credits). Suggest [BYOK](https://console.thesys.dev/byok) only when a model was refused: inbuilt tools and Autofix always use credits |
+| `org_inactive`, `enrollment_incomplete` | Billing is paused or not set up | [Credits](https://console.thesys.dev/credits) |
+| `invalid_api_key`, `authentication_error`, `permission_error` on the API key (`401` or `403`) | The key is missing, wrong, revoked, or unknown. A key the user just rotated can get either status | The user creates a key at [API keys](https://console.thesys.dev/keys), or runs `npx @openuidev/cli@latest generate-api-key` in their own terminal. A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
+| starts with `byok_` | It came from the user's own provider account, not from Gateway | `byok_key_rejected`: update the key at [BYOK](https://console.thesys.dev/byok). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: back off and retry |
+| `internal_server_error`, `api_error`, any `5xx` | A Gateway-side failure | Retry once. If it persists, give the user the request id to report; no Console page fixes it |
+
+Older organizations may see `ERR_QUOTA_EXCEEDED` (plan limit: [Plans](https://console.thesys.dev/plans)), `ERR_BILLING_THRESHOLD_EXCEEDED` (spend limit or prepaid credits: [Credits](https://console.thesys.dev/credits)), or `ERR_FREE_MODEL_LIMIT` (free-model allowance). Invoices and payment methods are on [Plans & Billing](https://console.thesys.dev/plans-and-billing). Only organization admins can open Credits, Limits, and Plans & Billing; ask the user to involve an admin if they cannot.
 
 ### Keep what an existing app already has
 
