@@ -28,6 +28,7 @@ To use an OpenAI, Anthropic, or Google subscription through Gateway, an organiza
 
 - BYOK is on every plan, including the free tier.
 - A provider key applies only to its provider: an OpenAI key covers `openai/*` models. Other providers use Gateway credits, and fail when the organization has none.
+- A provider key pays for model inference only. Inbuilt tools such as web and image search, and Autofix, always use Gateway credits.
 - The app keeps authenticating with `THESYS_API_KEY`. No code changes.
 - Only organization admins can add keys. Explain which credential the console asks for without prescribing fields (for example Google's), let the user enter it, and continue after they confirm.
 
