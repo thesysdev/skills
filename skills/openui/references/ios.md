@@ -16,14 +16,13 @@ Add the package from the OpenUI repository and link the `OpenUI` product:
 
 ```swift
 // Package.swift
-dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "0.1.0")],
+dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")],
 // target dependencies:
 .product(name: "OpenUI", package: "openui"),
 ```
 
-In Xcode: File > Add Package Dependencies, enter the URL, and add `OpenUI` to the app target.
+In Xcode: File > Add Package Dependencies, enter the URL, pick Up to Next Major from `1.3.0`, and add `OpenUI` to the app target.
 
-- **Versions:** the package has no release tag yet, so `from: "0.1.0"` does not resolve until the first release. Until then, clone the repository and add it by path (`.package(path: "../openui")`; the folder name is the package name, so keep it `openui`), or pin a branch or revision (`.package(url: "https://github.com/thesysdev/openui", branch: "main")` or `revision: "<sha>"`), and tell the user. Once `git ls-remote --tags https://github.com/thesysdev/openui` lists a plain `0.1.0` tag, use `from:`.
 - **Macros:** the first build asks to trust the `OpenUIMacros` plugin (Xcode: Trust & Enable). A command-line `xcodebuild` needs `-skipMacroValidation` instead; `swift build` and `swift test` need nothing. swift-syntax is used only at build time; none of it ships in the app.
 - **iOS build of a package:** `swift build` builds for macOS. Check the iOS build with `xcodebuild -scheme <Package> -destination 'generic/platform=iOS Simulator' -skipMacroValidation build`.
 - **New Xcode 27 targets** enable `MemberImportVisibility`. `import OpenUI` re-exports the `OpenUILang` types an app touches (`OpenUIError` and its `code`, `message`, `hint`), so one import is enough. An older revision may still ask for `import OpenUILang` (see Diagnostics).
@@ -611,7 +610,7 @@ Typed props make the native renderers stricter than react-lang by design:
 - A required prop that reads null (a query not run while streaming, a runtime string where a number is required, a throwing function) renders nothing for that component until a value arrives.
 - Inline objects keep only their declared keys. Record values of the wrong type are left out. An `Int` prop given 2.6 reads 3 with a `type-mismatch` warning. A typed number list cannot hold null; declare `[Double?]`.
 - A typed enum cannot hold a partial value while streaming; it is checked when its text is complete.
-- A form with nothing stored submits `{}`, not the page state. A shown literal value is stored and submitted. A form renamed by an edit drops its old entry.
+- A form with nothing stored, such as one whose fields are all bound to `$variables`, submits the whole page state with its `$variables`, as react-lang does. A shown literal value is stored and submitted. A form renamed by an edit drops its old entry.
 - `onStateUpdate` fires once per field edit (react-lang twice). Declared defaults alone never write the state; once a user change writes it, the saved state holds every `$variable`, declared defaults included (`"$priority": "normal"`), as react-lang's does.
 - `mergeStatements` skips an incomplete patch statement (unclosed string or bracket) instead of merging it.
 - Plans and fetches stop when the message is replaced or its view is gone; a mutation in flight completes, the steps after it do not run. An off-screen view stays alive; only polling pauses.

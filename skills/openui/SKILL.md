@@ -98,7 +98,7 @@ OpenUI ships JavaScript packages. For a Python backend, read the matching JavaSc
 | `@openuidev/observability-cloud` | Reliability Monitoring for apps that use neither Gateway nor Autofix |
 | `@openuidev/cli` | `create`, `generate-api-key`, `generate`, `deploy`, `feedback` |
 | `OpenUI` (Swift package, from the openui repository) | SwiftUI renderer and macros; `OpenUILang` is its parser alone |
-| `com.openui:openui` + plugin `com.openui` | Jetpack Compose renderer, KSP processor, and spec export |
+| `io.github.thesysdev:openui-compose` + plugin `io.github.thesysdev.openui` | Jetpack Compose renderer, KSP processor, and spec export |
 
 ## Sending feedback
 
