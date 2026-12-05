@@ -211,7 +211,11 @@ The steps above use React. For other frameworks:
   - `<openui-renderer [response] [library] [isStreaming] (action)>` is the renderer; `(error)`, `(parseResult)`, and `(stateUpdate)` are its other outputs.
   - Inside a component, `injectOpenUiContext().triggerAction(...)` fires an action.
   - A component declares `readonly props = input.required<z.infer<typeof schema>>()`. A form field reads its value with `field = injectStateField(() => ({ name: this.props().name, value: this.props().value }))` and binds it with `[(ngModel)]="field.value"`.
-- **Vue and Svelte:** see each package's README for the renderer's props and events.
+- **Vue names:**
+  - `<Renderer :response :library :is-streaming @action>` is the renderer; `@error`, `@state-update`, and `@parse-result` are its other events.
+  - A component declares `const p = defineProps<ComponentRenderProps<typeof schema>>()`, with the schema imported from a `.ts` file, and renders children with `<RenderNode :value="p.props.children" />`. A form field reads its value with `field = useStateField(() => p.props.name, () => p.props.value)` and binds it with `v-model="field.value"`.
+  - Inside a component, `useTriggerAction()` returns the function that fires an action.
+- **Svelte:** see the package's README for the renderer's props and events.
 - **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/vue-lang`, `@openuidev/svelte-lang`, and `@openuidev/angular-lang` 1.3 depend on `lang-core` ~1.3. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
 - **Actions:** the renderer emits the same action events as React. Handle `continue_conversation` and `open_url` the same way.
 
