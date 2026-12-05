@@ -109,7 +109,7 @@ Whatever the chat UI, the renderer needs:
 - **The same library as the server.** Import `library` from `src/lib/openui.tsx`.
 - **The styles,** when using the built-in library. Import `@openuidev/react-ui/styles/index.css` once, from the global stylesheet. With Tailwind v4, import `@openuidev/react-ui/layered/styles/index.css` instead.
 - **`isStreaming`,** true until the response stream closes.
-- **`onAction`.** Without it, buttons and forms in the generated UI do nothing. Like react-lang, two fast presses of a button send two events; guard double submits in your `onAction` handler (or your button) if each press costs a model turn.
+- **`onAction`.** Without it, buttons and forms in the generated UI do nothing.
 
 assistant-ui:
 
@@ -209,13 +209,16 @@ The steps above use React. For other frameworks:
 - **No built-in stylesheet:** style the components with the app's own CSS.
 - **Angular names:**
   - `<openui-renderer [response] [library] [isStreaming] (action)>` is the renderer; `(error)`, `(parseResult)`, and `(stateUpdate)` are its other outputs.
-  - Inside a component, `injectOpenUiContext().triggerAction(...)` fires an action.
+  - Inside a component, `injectTriggerAction()` returns the function that fires an action.
   - A component declares `readonly props = input.required<z.infer<typeof schema>>()`. A form field reads its value with `field = injectStateField(() => ({ name: this.props().name, value: this.props().value }))` and binds it with `[(ngModel)]="field.value"`.
 - **Vue names:**
   - `<Renderer :response :library :is-streaming @action>` is the renderer; `@error`, `@state-update`, and `@parse-result` are its other events.
   - A component declares `const p = defineProps<ComponentRenderProps<typeof schema>>()`, with the schema imported from a `.ts` file, and renders children with `<RenderNode :value="p.props.children" />`. A form field reads its value with `field = useStateField(() => p.props.name, () => p.props.value)` and binds it with `v-model="field.value"`.
   - Inside a component, `useTriggerAction()` returns the function that fires an action.
-- **Svelte:** see the package's README for the renderer's props and events.
+- **Svelte names:**
+  - `<Renderer {response} {library} {isStreaming} onAction={...} />` is the renderer; `onError`, `onStateUpdate`, and `toolProvider` are its other props.
+  - A component exports its schema from `<script module>` and declares `let { props, renderNode }: ComponentRenderProps<typeof schema> = $props()`; it renders children with `{@render renderNode(props.children)}`. A form field reads its value with `field = createStateField(() => props.name, () => props.value)` and binds it with `bind:value={field.value}`.
+  - Inside a component, `getOpenUIContext().triggerAction(...)` fires an action; read the context's fields as `ui.isStreaming`, not destructured.
 - **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/vue-lang`, `@openuidev/svelte-lang`, and `@openuidev/angular-lang` 1.3 depend on `lang-core` ~1.3. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
 - **Actions:** the renderer emits the same action events as React. Handle `continue_conversation` and `open_url` the same way.
 
