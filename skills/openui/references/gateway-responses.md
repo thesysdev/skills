@@ -18,7 +18,7 @@ const response = await gateway.responses.create({
 });
 ```
 
-**Endpoint:** `POST https://api.thesys.dev/v1/embed/responses`. Relay the event stream unchanged. In Agent Interface, read it with `openAIResponsesAdapter()`.
+**Endpoint:** `POST https://api.thesys.dev/v1/responses`. Relay the event stream unchanged. In Agent Interface, read it with `openAIResponsesAdapter()`.
 
 Build `input` on the server from validated data: only the item types and roles the app supports. Never forward provider items (tool calls, tool outputs, reasoning items) sent by the browser.
 
