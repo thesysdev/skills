@@ -47,7 +47,7 @@ Regenerate the spec whenever the library changes, for example from a `prebuild` 
 
 ## 3. Point the backend at Gateway
 
-- **The app already uses Gateway at `https://api.thesys.dev/v1/embed`:** change the base URL to `https://api.thesys.dev/v1`. `/v1/embed` is deprecated and will be phased out soon. Requests and responses are the same, so nothing else changes.
+- **The app already uses Gateway at `https://api.thesys.dev/v1/embed`:** change the base URL to `https://api.thesys.dev/v1`. `/v1/embed` is deprecated. Requests and responses are the same, so nothing else changes.
 - **The app calls a model with the OpenAI client:** keep it and change three things: the key, the base URL, and the model id.
 - **The app uses another client** (Anthropic SDK, LangChain, Vercel AI SDK with another provider): switch the model call to the OpenAI client, or to the framework's OpenAI-compatible model with a custom base URL:
   - LangChain: `new ChatOpenAI({ model, apiKey, configuration: { baseURL } })`.
