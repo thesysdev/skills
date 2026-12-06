@@ -31,7 +31,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, tool, toUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { z } from "zod";
 
-const gateway = createOpenAI({ apiKey: process.env.THESYS_API_KEY, baseURL: "https://api.thesys.dev/v1/embed" });
+const gateway = createOpenAI({ apiKey: process.env.THESYS_API_KEY, baseURL: "https://api.thesys.dev/v1" });
 
 const result = streamText({
   model: gateway.chat("openai/gpt-5"),

@@ -49,7 +49,7 @@ Errors look like `{ error: { message, type, param } }`:
 
 - `400`: the body is invalid. `message` is a list of every problem.
 - `401`: the key is missing or invalid.
-- `429`: the organization is out of credits, has reached its spend limit, or has billing suspended. Retrying does not help; tell the user to add credits.
+- `429`: the organization is out of credits, has reached a limit, or has billing suspended. Retrying does not help. Decide by `type` and show the user `message`, as in the error table in SKILL.md. Search always uses credits: a provider key (BYOK) doesn't pay for it.
 - `500`: the search provider failed. Nothing is charged; retry once.
 
 ## Use as a tool

@@ -11,11 +11,12 @@ import OpenAI from "openai";
 
 export const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 ```
 
-- **Endpoint:** `POST https://api.thesys.dev/v1/embed/chat/completions`. The request and response follow the OpenAI Chat Completions API.
+- **Endpoint:** `POST https://api.thesys.dev/v1/chat/completions`. The request and response follow the OpenAI Chat Completions API.
+- **Deprecated base URL:** `https://api.thesys.dev/v1/embed` is deprecated. If the app uses it, change the base URL to `https://api.thesys.dev/v1`; nothing else changes. The same client then reaches Responses and Conversations too.
 - **Model ids** are `{provider}/{model}`, for example `openai/gpt-5` or `anthropic/claude-sonnet-5`. Free models end in `-free`. The full list is at https://www.openui.com/cloud/gateway/models.
 - **Allowlist:** if the browser chooses the model, check the id against a server-side list before calling Gateway.
 - **The key:** `THESYS_API_KEY` stays on the server. The user creates it (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
@@ -28,10 +29,11 @@ To use an OpenAI, Anthropic, or Google subscription through Gateway, an organiza
 
 - BYOK is on every plan, including the free tier.
 - A provider key applies only to its provider: an OpenAI key covers `openai/*` models. Other providers use Gateway credits, and fail when the organization has none.
+- A provider key pays for model inference only. Inbuilt tools such as web and image search, and Autofix, always use Gateway credits.
 - The app keeps authenticating with `THESYS_API_KEY`. No code changes.
 - Only organization admins can add keys. Explain which credential the console asks for without prescribing fields (for example Google's), let the user enter it, and continue after they confirm.
 
-If a provider rejects a BYOK key or rate-limits it, [diagnose the API error](errors.md#gateway-billing-and-reliability) before asking the user to act.
+If a provider rejects a BYOK key or rate-limits it, [diagnose the API error](../SKILL.md#send-api-errors-to-the-place-that-fixes-them) and follow the [handoff steps](errors.md#hand-off-to-the-human) if the user needs to act.
 
 ## Generate OpenUI Lang
 
@@ -292,7 +294,7 @@ Hosted tools (`web_search`, `image_search`, remote MCP) work only with the Respo
 
 ## Verify
 
-1. Requests reach `https://api.thesys.dev/v1/embed` with a `{provider}/{model}` id.
+1. Requests reach `https://api.thesys.dev/v1` with a `{provider}/{model}` id.
 2. The response streams to the browser and renders progressively; cancelling stops it.
 3. A tool call runs once, and its result stays in history.
 4. With Gateway conversations: reload restores the thread with its tool calls and results in order, and a second user cannot see or write the first user's threads. An expired frontend token is refreshed.

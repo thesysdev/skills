@@ -28,7 +28,7 @@ Once installed, try prompts such as:
 | [`existing-app.md`](skills/openui/references/existing-app.md) | Adding a component library, pointing the backend at Gateway, and rendering in assistant-ui, CopilotKit, or a custom chat |
 | [`gateway.md`](skills/openui/references/gateway.md) | Gateway with Chat Completions: client setup, BYOK, the system prompt, conversation storage, tools, and security |
 | [`gateway-responses.md`](skills/openui/references/gateway-responses.md) | Apps that already use the Responses API: history models and hosted tools |
-| [`errors.md`](skills/openui/references/errors.md) | Gateway, billing, BYOK, dashboard, and Reliability errors: what to fix in code and when to hand off one console action |
+| [`errors.md`](skills/openui/references/errors.md) | Dashboard, artifact, Reliability, and CLI key-setup errors: what to fix in code and when to hand off one console action |
 | [`direct-provider.md`](skills/openui/references/direct-provider.md) | Apps that call their own model provider directly: provider client, full prompt, app-owned storage |
 | [`autofix.md`](skills/openui/references/autofix.md) | Correcting OpenUI Lang when inference stays with the user's provider |
 | [`search.md`](skills/openui/references/search.md) | The Search API: web and image search endpoints for an agent's search tools |
