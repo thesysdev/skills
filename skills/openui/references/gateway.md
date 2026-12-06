@@ -11,11 +11,12 @@ import OpenAI from "openai";
 
 export const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 ```
 
-- **Endpoint:** `POST https://api.thesys.dev/v1/embed/chat/completions`. The request and response follow the OpenAI Chat Completions API.
+- **Endpoint:** `POST https://api.thesys.dev/v1/chat/completions`. The request and response follow the OpenAI Chat Completions API.
+- **Deprecated base URL:** `https://api.thesys.dev/v1/embed` is deprecated. If the app uses it, change the base URL to `https://api.thesys.dev/v1`; nothing else changes. The same client then reaches Responses and Conversations too.
 - **Model ids** are `{provider}/{model}`, for example `openai/gpt-5` or `anthropic/claude-sonnet-5`. Free models end in `-free`. The full list is at https://www.openui.com/cloud/gateway/models.
 - **Allowlist:** if the browser chooses the model, check the id against a server-side list before calling Gateway.
 - **The key:** `THESYS_API_KEY` stays on the server. The user creates it (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
@@ -291,7 +292,7 @@ Hosted tools (`web_search`, `image_search`, remote MCP) work only with the Respo
 
 ## Verify
 
-1. Requests reach `https://api.thesys.dev/v1/embed` with a `{provider}/{model}` id.
+1. Requests reach `https://api.thesys.dev/v1` with a `{provider}/{model}` id.
 2. The response streams to the browser and renders progressively; cancelling stops it.
 3. A tool call runs once, and its result stays in history.
 4. With Gateway conversations: reload restores the thread with its tool calls and results in order, and a second user cannot see or write the first user's threads. An expired frontend token is refreshed.
