@@ -12,10 +12,10 @@ Use this when the app is native Android with Jetpack Compose. The OpenUI Kotlin 
 
 | Artifact | What |
 | --- | --- |
-| `io.github.thesysdev:openui-compose` | The Compose runtime: rendering, state, queries, actions, forms |
-| `io.github.thesysdev:openui-ksp` | The KSP processor (build time only) |
-| `io.github.thesysdev:openui-lang` | The parser; `openui-compose` brings it in |
-| plugin `io.github.thesysdev.openui` | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
+| `com.openui:openui-compose` | The Compose runtime: rendering, state, queries, actions, forms |
+| `com.openui:openui-ksp` | The KSP processor (build time only) |
+| `com.openui:openui-lang` | The parser; `openui-compose` brings it in |
+| plugin `com.openui` | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
 
 All are on Maven Central. Add `mavenCentral()` to the plugin repositories:
 
@@ -49,13 +49,13 @@ plugins {
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")   // required
-    id("io.github.thesysdev.openui") version "1.3.0"
+    id("com.openui") version "1.3.0"
 }
 openui { library = "AppLibrary" }               // the library openuiExportSpec writes
 ```
 
 - Packages: `com.openui.annotations` (annotations), `com.openui.compose` (runtime), `com.openui.lang` (value types `OpenUIValue`, `OpenUIObject`, `OpenUIError`, `OpenUIErrorCode`).
-- With the plugin, add no KSP plugin and no `openui-compose` or `openui-ksp` dependency. Without it, apply KSP 2.3.14 and add `implementation("io.github.thesysdev:openui-compose:1.3.0")`, `ksp("io.github.thesysdev:openui-ksp:1.3.0")`, and `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")` (your Kotlin version).
+- With the plugin, add no KSP plugin and no `openui-compose` or `openui-ksp` dependency. Without it, apply KSP 2.3.14 and add `implementation("com.openui:openui-compose:1.3.0")`, `ksp("com.openui:openui-ksp:1.3.0")`, and `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")` (your Kotlin version).
 - Tested versions: Gradle 9.8.2 on JDK 17+, AGP 9.5.3, Kotlin and the Compose compiler 2.4.21, KSP 2.3.14, AndroidX Compose 1.12.1 or 1.13.1, compileSdk 37, minSdk 26, Java 17 bytecode. Compose 1.13.1 needs compileSdk 37.1: `compileSdk { version = release(37) { minorApiLevel = 1 } }`.
 - AGP 9 compiles Kotlin itself: apply no `org.jetbrains.kotlin.android` plugin. Move an AGP 8 project to AGP 9.5.3.
 
