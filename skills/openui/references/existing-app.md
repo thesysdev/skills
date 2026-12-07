@@ -166,8 +166,8 @@ The steps above use React. For other frameworks:
 
 - **Skip the React parts:** the `src/lib/openui.tsx` and `prompt-options.ts` files from step 2, the `@openuidev/react-*` packages, the React UI stylesheet, and the React snippets in step 4. Steps 1, 3, and 5 apply unchanged.
 - **The built-in libraries are React-only.** Define a small custom library with `@openuidev/vue-lang`, `@openuidev/svelte-lang`, or `@openuidev/angular-lang` (see [component-library.md](component-library.md)).
-- **Matching examples:** start from `examples/app-frameworks/vue`, `svelte`, or `angular` in the OpenUI repo. They show the renderer, action handling, and how the server builds the prompt from the same library.
-- **The spec:** `npx @openuidev/cli@latest generate` loads React library files. It cannot load a library that imports `.vue` or `.svelte` files (it fails with `No loader is configured for ".vue" files`) or reads `import.meta.env` (it fails with `Cannot read properties of undefined (reading 'DEV')`). For other frameworks, follow the example:
+- **Matching examples:** start from `examples/app-frameworks/vue`, `svelte`, or `angular` in the OpenUI repo. They show the renderer, action handling, and how the server builds the prompt from the same library. Their chat state is TanStack AI (`createChat`, `useChat`, `injectChat`), and their server runs the app's tools with the `openai` SDK's `client.chat.completions.runTools()`.
+- **The spec:** in SvelteKit, the server route can import the library itself (SvelteKit loads `.svelte` files on the server) and call `generateSystemPrompt({ cloud: true, library: library.toSpec(), promptOptions })`, as the Svelte example does. Otherwise: `npx @openuidev/cli@latest generate` loads React library files. It cannot load a library that imports `.vue` or `.svelte` files (it fails with `No loader is configured for ".vue" files`) or reads `import.meta.env` (it fails with `Cannot read properties of undefined (reading 'DEV')`). For other frameworks, follow the example:
   - Keep the component schemas and prompt options in a shared file with no framework code.
   - In the browser, build the library with the framework package's `createLibrary`.
   - On the server, build the same library with `createLibrary` and `defineComponent` from `@openuidev/lang-core`, passing `component: null` for each component.
@@ -218,7 +218,7 @@ The steps above use React. For other frameworks:
 - **Svelte names:**
   - `<Renderer {response} {library} {isStreaming} onAction={...} />` is the renderer; `onError`, `onStateUpdate`, and `toolProvider` are its other props.
   - A component exports its schema from `<script module>` and declares `let { props, renderNode }: ComponentRenderProps<typeof schema> = $props()`; it renders children with `{@render renderNode(props.children)}`. A form field reads its value with `field = createStateField(() => props.name, () => props.value)` and binds it with `bind:value={field.value}`.
-  - Inside a component, `getOpenUIContext().triggerAction(...)` fires an action; read the context's fields as `ui.isStreaming`, not destructured.
+  - Inside a component, `const ui = getOpenUIContext()` and `ui.triggerAction(props.label, getFormName(), props.action)` fires an action (call `getFormName()` during component setup); read the context's fields as `ui.isStreaming`, not destructured.
 - **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/vue-lang`, `@openuidev/svelte-lang`, and `@openuidev/angular-lang` 1.3 depend on `lang-core` ~1.3. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
 - **Actions:** the renderer emits the same action events as React. Handle `continue_conversation` and `open_url` the same way.
 
