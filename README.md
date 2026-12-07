@@ -17,6 +17,7 @@ Once installed, try prompts such as:
 - "Build a custom OpenUI component library for these domain objects."
 - "Add an agent that builds live dashboards from our orders data."
 - "Deploy this app and give me a preview URL."
+- "Make our Slack bot answer with interactive cards instead of markdown."
 
 ## Skill contents
 
@@ -39,6 +40,9 @@ Once installed, try prompts such as:
 | [`deploy.md`](skills/openui/references/deploy.md) | `npx @openuidev/cli@latest deploy` and its options |
 | [`openui-lang.md`](skills/openui/references/openui-lang.md) | OpenUI Lang 1.0: syntax, state, queries, actions, errors, and validation |
 | [`examples.md`](skills/openui/references/examples.md) | Where the example catalog lives and how to use it |
+| [`ios.md`](skills/openui/references/ios.md) | SwiftUI apps: install, typed components, forms, actions, tools, the library, spec export, streamed rendering, and common mistakes |
+| [`android.md`](skills/openui/references/android.md) | Jetpack Compose apps: install, KSP components, forms, actions, tools, the library, spec export, streamed rendering, and common mistakes |
+| [`channels.md`](skills/openui/references/channels.md) | Slack, Microsoft Teams, Discord, Telegram, and WhatsApp bots: `createSlackUI`, `createEngine`, interactions, the message store, platform limits, and charts |
 
 ## Learn more
 
