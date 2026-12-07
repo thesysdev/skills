@@ -175,7 +175,7 @@ The steps above use React. For other frameworks:
 
   ```ts
   // shared/openui-schema.ts: no framework code; imported by browser and server
-  import { z } from "zod";
+  import { z } from "zod/v4";
 
   export const definitions = {
     Paragraph: { description: "A paragraph of text.", props: z.object({ text: z.string() }) },
@@ -190,7 +190,7 @@ The steps above use React. For other frameworks:
   ```ts
   // server/openui.ts
   import { createLibrary, defineComponent, generateSystemPrompt } from "@openuidev/lang-core";
-  import { z } from "zod";
+  import { z } from "zod/v4";
   import { definitions, promptOptions } from "../shared/openui-schema";
 
   const blocks = Object.entries(definitions).map(([name, d]) => defineComponent({ name, ...d, component: null }));
@@ -218,7 +218,7 @@ The steps above use React. For other frameworks:
 - **Svelte names:**
   - `<Renderer {response} {library} {isStreaming} onAction={...} />` is the renderer; `onError`, `onStateUpdate`, and `toolProvider` are its other props.
   - A component exports its schema from `<script module>` and declares `let { props, renderNode }: ComponentRenderProps<typeof schema> = $props()`; it renders children with `{@render renderNode(props.children)}`. A form field reads its value with `field = createStateField(() => props.name, () => props.value)` and binds it with `bind:value={field.value}`.
-  - Inside a component, `const ui = getOpenUIContext()` and `ui.triggerAction(props.label, getFormName(), props.action)` fires an action (call `getFormName()` during component setup); read the context's fields as `ui.isStreaming`, not destructured.
+  - Inside a component's `<script>`, read `const ui = getOpenUIContext()` and `const formName = getFormName()` (both read Svelte context, so not inside a handler); the click handler calls `ui.triggerAction(props.label, formName, props.action)`. Read the context's fields as `ui.isStreaming`, not destructured.
 - **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/vue-lang`, `@openuidev/svelte-lang`, and `@openuidev/angular-lang` 1.3 depend on `lang-core` ~1.3. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
 - **Actions:** the renderer emits the same action events as React. Handle `continue_conversation` and `open_url` the same way.
 
