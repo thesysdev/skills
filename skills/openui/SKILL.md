@@ -1,6 +1,6 @@
 ---
 name: openui
-description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web or in a native SwiftUI or Jetpack Compose app."
+description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
 ---
 
 # OpenUI
@@ -40,6 +40,7 @@ OpenUI turns model output into user interfaces. The model writes **OpenUI Lang**
 | Start from a maintained example | [references/examples.md](references/examples.md) |
 | Render generative UI in a native iOS or macOS app (SwiftUI) | [references/ios.md](references/ios.md) |
 | Render generative UI in a native Android app (Jetpack Compose) | [references/android.md](references/android.md) |
+| Answer in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp with interactive cards | [references/channels.md](references/channels.md) |
 
 ## Rules
 
@@ -90,6 +91,7 @@ OpenUI ships JavaScript packages. For a Python backend, read the matching JavaSc
 | `@openuidev/react-headless` | Chat state, adapters, and storage without OpenUI's visual components |
 | `@openuidev/server` | Server helpers: dashboards (`OpenUIClient`, `openui.artifacts`), Autofix, and Gateway conversations (`openui.conversations`, `openui.chat.conversations`) |
 | `@openuidev/vue-lang`, `@openuidev/svelte-lang`, `@openuidev/angular-lang` | Renderers for Vue 3, Svelte 5, and Angular |
+| `@openuidev/channels` | Native, interactive messages for Slack (Block Kit), Teams (Adaptive Cards), Discord, Telegram, and WhatsApp; `createSlackUI` and `createEngine` |
 | `@openuidev/langchain` | LangChain / LangGraph Agent Server over AG-UI (not an in-process LangGraph agent) |
 | `@openuidev/assistant-ui` | Rendering OpenUI tool calls in assistant-ui |
 | `@openuidev/react-email` | Component library for generated emails |
