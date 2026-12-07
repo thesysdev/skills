@@ -366,20 +366,26 @@ enum AppLibrary {
 
 ## 7. Export the spec and build the prompt on the backend
 
-Export `library.specJSON` from a unit test. This writes `openui-spec.json` at the package root (`Tests/<Target>/<File>.swift` is three levels down); point the URL at the backend's folder, or copy the file there, and commit it:
+Keep `library.specJSON` in a committed file with one unit test. `OpenUI.checkSpec` writes `openui-spec.json` next to the test file on the first run, then fails the test whenever the library no longer matches the file, so CI catches a stale spec. Pass `at:` for another path (the backend's folder):
 
 ```swift
 import OpenUI
 import XCTest
 @testable import App   // or a plain import when AppLibrary is public
 
-final class SpecExportTests: XCTestCase {
-    @MainActor func testExportSpec() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        try OpenUI.exportSpec(AppLibrary.library, to: root.appendingPathComponent("openui-spec.json"))
+final class OpenUISpecTests: XCTestCase {
+    @MainActor func testSpec() throws {
+        try OpenUI.checkSpec(AppLibrary.library)
     }
 }
+```
+
+After changing a component, rewrite the file and commit it. `xcodebuild` passes only `TEST_RUNNER_`-prefixed variables to the simulator:
+
+```sh
+TEST_RUNNER_OPENUI_UPDATE_SPEC=1 xcodebuild test -scheme App \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:AppTests/OpenUISpecTests
+OPENUI_UPDATE_SPEC=1 swift test --filter OpenUISpecTests   # a Swift package
 ```
 
 The spec is lang-core's `LibrarySpec` plus `tools`. The backend builds the prompt with `@openuidev/lang-core`:
@@ -454,7 +460,7 @@ export async function POST(req: Request) {
 - `promptOptions.tools` replaces the spec's tools. To add tools the backend runs, list both: `[...(spec.tools ?? []), ...serverTools]`.
 - See [gateway.md](gateway.md) for models, BYOK, and conversation storage. Keep API keys on the backend.
 - Stream pure OpenUI Lang to the app: no prose, no code fences. If the backend runs its own tools, hold back a round's text until it ends without a tool call.
-- Re-export the spec whenever the library changes, and fail CI when the committed file differs.
+- After a library change, update the spec with `OPENUI_UPDATE_SPEC=1` and commit it; the spec test fails until you do.
 
 ## 8. Render a streamed message
 
@@ -589,7 +595,7 @@ The macros reject what the model cannot write, and name the fix:
 ## Verify
 
 1. `swift build` (or an Xcode build) succeeds with no macro errors.
-2. The spec export test writes `openui-spec.json`; check its names, prop order, required props, root, and tools.
+2. The spec test writes `openui-spec.json`; check its names, prop order, required props, root, and tools.
 3. Build the prompt with lang-core from that file and read it: every component it names must be yours or ruled out by `additionalRules`, and it contains your examples and today's date.
 4. In a test, host `OpenUIView(program, isStreaming: false)` with the library for a few hand-written programs, and assert `onOpenUIError` reports nothing (it fires with `[]` for a clean program). Recipe below.
 5. Stream a real reply: the root renders before its children arrive, presses reach `onOpenUIAction`, and `onOpenUIError` ends with an empty list.

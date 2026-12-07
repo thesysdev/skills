@@ -51,7 +51,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")   // required
     id("com.openui") version "1.3.0"
 }
-openui { library = "AppLibrary" }               // the library openuiExportSpec writes
+openui {
+    library = "AppLibrary"                                  // the library openuiExportSpec writes
+    specFile = rootProject.file("backend/openui-spec.json") // where it writes the spec
+}
 ```
 
 - Packages: `com.openui.annotations` (annotations), `com.openui.compose` (runtime), `com.openui.lang` (value types `OpenUIValue`, `OpenUIObject`, `OpenUIError`, `OpenUIErrorCode`).
@@ -319,10 +322,10 @@ val AppLibrary = OpenUILibrary(
 ## 7. Export the spec and build the prompt on the backend
 
 ```sh
-./gradlew :app:openuiExportSpec -Popenui.specFile=backend/openui-spec.json
+./gradlew openuiExportSpec
 ```
 
-The path is relative to the root project; without `-Popenui.specFile` the spec goes to `app/build/openui/openui-spec.json`. `-Popenui.variant=<variant>` picks the Android variant. Export again after every component change. In code, the same JSON is `library.specJson`.
+It writes the file `openui { specFile }` names; without it, `app/build/openui/openui-spec.json`. `-Popenui.specFile=<path>` (relative to the root project) overrides it for one run. `-Popenui.variant=<variant>` picks the Android variant. Export again after every component change. In code, the same JSON is `library.specJson`.
 
 The spec is lang-core's `LibrarySpec` plus `tools`. Build the prompt with `@openuidev/lang-core`:
 
