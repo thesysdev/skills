@@ -232,7 +232,7 @@ onAction = { event ->
 
 ## 4. Forms
 
-A field takes `name`, `rules: OpenUIRules? = null`, and a binding, and calls `rememberOpenUIField`, which returns an `OpenUIField<T>` (`value`, `error`, `enabled`, `focusChanged()`, `validate()`). Read and write only the field, never the raw binding:
+A field takes `name`, `rules: OpenUIRules? = null`, and a binding, and calls `rememberOpenUIField`, which returns an `OpenUIField<T>` (`value`, `error`, `enabled`, `focusChanged(focused)`, `validate()`). Read and write only the field, never the raw binding:
 
 ```kotlin
 /** Passenger email. */
@@ -320,6 +320,8 @@ val AppLibrary = OpenUILibrary(
 - `baseLibrary.extend(components = ...)` adds to a library and keeps its root.
 
 ## 7. Export the spec and build the prompt on the backend
+
+`openuiExportSpec` loads the file that declares `AppLibrary` on the JVM, not on Android: keep `val AppLibrary` in its own file (`AppLibrary.kt`) with no Android-only declarations, or the export fails with `NoClassDefFoundError: android/...`.
 
 ```sh
 ./gradlew openuiExportSpec
@@ -483,7 +485,7 @@ openui-ksp rejects what the model cannot write and points at the declaration. On
 | `value: OpenUIBinding<Int>? = null`, a binding with a default | `value: OpenUIBinding<Int?>` |
 | a union case not declared inside its `sealed interface` | declare it inside |
 | a union case that is a plain class | `@JvmInline value class X(val v: T)`, a data class, or a `data object` |
-| an object or union that contains itself | take a component handle or a list |
+| an object or union that contains itself | take a component handle (`<Name>Component`) |
 | an `@OpenUIFunction` that is a member, an extension, or generic | a top-level, non-generic function |
 | an `@OpenUIModel` as a tool argument or result (`... has type X, which OpenUI cannot fill`) | a plain data class |
 | an Int enum entry without an integer literal | `Low(1)` |

@@ -572,12 +572,12 @@ The macros reject what the model cannot write, and name the fix:
 | `Color`, `Font` | an `OpenUIChoice` enum of names, mapped in `body` |
 | a tuple | an `@OpenUIModel(.inline)` struct |
 | `var gap: Double = Self.spacing`, `= Double.pi`, `= UUID().uuidString` | a literal (`= 8`) or an implicit member (`= .pi`, `= .large`), or `Double?` defaulted in `body` |
-| `let title = "x"`, `var title = "x"` | `var title: String = "x"` (a prop needs its type written) |
+| `var title = "x"` | `var title: String = "x"` (a prop needs its type written; `let title = "x"` is a constant, not a prop) |
 | `private var title: String` | drop `private` |
 | `@OpenUIComponent` on a non-View struct or an enum | `@OpenUIModel` |
 | `@OpenUIModel` on a View | `@OpenUIComponent` |
 | `@OpenUIBinding var x: Int = 1` | `@OpenUIBinding var x: Int? = 1`, or drop the value |
-| an inline object or union that holds itself | a named model (drop `.inline`) or an array |
+| an inline object or union that holds itself | an inline object: drop `.inline` (a named model is referred to by name); a union: hold a component or a named model that holds it |
 | `@OpenUITool(returns: [Flight])` | `@OpenUITool(returns: [Flight].self)` |
 | `async` `callAsFunction()` on a function | a synchronous, `nonisolated` one; use a tool for async work |
 | `extension Money: OpenUIPropValue` | `@OpenUIModel(.inline)`, an `@OpenUIModel enum`, or an `OpenUIChoice` enum |
