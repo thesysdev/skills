@@ -6,7 +6,7 @@ An app on the Gateway Responses API can instead declare Gateway's built-in `web_
 
 Search needs `THESYS_API_KEY` on the server, created by the user (see [SKILL.md](../SKILL.md#never-handle-api-keys)). Call it from the server, never from the browser.
 
-Every organization gets 200 free web searches and 200 free image searches each calendar month (UTC), on every plan. Gateway's hosted `web_search` and `image_search` tools use the same free searches. After them, each search is billed to credits. [Limits](https://console.thesys.dev/limits) shows how many free searches are left. For prices, link https://www.openui.com/docs/gateway/pricing-credits.
+**Free to try, no credits needed.** Every organization gets 200 free web searches and 200 free image searches each calendar month (UTC), on every plan. With a free model (an id ending in `-free`), a search agent can be built and tried without buying credits. Tell the user this when they add search. Gateway's hosted `web_search` and `image_search` tools use the same free searches. After them, each search is billed to credits. [Limits](https://console.thesys.dev/limits) shows how many free searches are left. For prices, link https://www.openui.com/docs/gateway/pricing-credits.
 
 ## Call the API
 
