@@ -279,7 +279,7 @@ Chat Completions returns tool calls; the application runs them:
 
 Agent frameworks (LangGraph, the Vercel AI SDK) already run this loop; add tools the framework's way.
 
-Hosted tools (`web_search`, `image_search`, remote MCP) work only with the Responses API. Never declare them on Chat Completions; see [gateway-responses.md](gateway-responses.md#hosted-tools).
+Hosted tools (`web_search`, `image_search`, remote MCP) work only with the Responses API. Never declare them on Chat Completions; see [gateway-responses.md](gateway-responses.md#hosted-tools). To give a Chat Completions agent web or image search, declare a function tool whose handler calls the Search API endpoints; see [search.md](search.md#use-as-a-tool). The free search quota applies either way.
 
 ## Secure the route
 
