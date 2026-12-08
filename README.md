@@ -18,6 +18,7 @@ Once installed, try prompts such as:
 - "Build a custom OpenUI component library for these domain objects."
 - "Add an agent that builds live dashboards from our orders data."
 - "Deploy this app and give me a preview URL."
+- "Make our Slack bot answer with interactive cards instead of markdown."
 
 ## Skill contents
 
@@ -31,7 +32,7 @@ Once installed, try prompts such as:
 | [`errors.md`](skills/openui/references/errors.md) | Dashboard, artifact, Reliability, and CLI key-setup errors: what to fix in code and when to hand off one console action |
 | [`direct-provider.md`](skills/openui/references/direct-provider.md) | Apps that call their own model provider directly: provider client, full prompt, app-owned storage |
 | [`autofix.md`](skills/openui/references/autofix.md) | Correcting OpenUI Lang when inference stays with the user's provider |
-| [`search.md`](skills/openui/references/search.md) | The Search API: web and image search endpoints for an agent's search tools |
+| [`search.md`](skills/openui/references/search.md) | Web and image search: the Responses API's built-in tools, the Search API endpoints for an agent's own search tools, and the free search quota |
 | [`component-library.md`](skills/openui/references/component-library.md) | Defining and extending libraries, generating the spec, and keeping stored responses compatible |
 | [`agent-interface.md`](skills/openui/references/agent-interface.md) | Agent Interface: stream adapters, storage, shell slots, and navigation |
 | [`artifacts.md`](skills/openui/references/artifacts.md) | Tool output as artifacts: renderers, parser inputs, and storage |
@@ -41,6 +42,9 @@ Once installed, try prompts such as:
 | [`deploy.md`](skills/openui/references/deploy.md) | `npx @openuidev/cli@latest deploy` and its options |
 | [`openui-lang.md`](skills/openui/references/openui-lang.md) | OpenUI Lang 1.0: syntax, state, queries, actions, errors, and validation |
 | [`examples.md`](skills/openui/references/examples.md) | Where the example catalog lives and how to use it |
+| [`ios.md`](skills/openui/references/ios.md) | SwiftUI apps: install, typed components, forms, actions, tools, the library, spec export, streamed rendering, and common mistakes |
+| [`android.md`](skills/openui/references/android.md) | Jetpack Compose apps: install, KSP components, forms, actions, tools, the library, spec export, streamed rendering, and common mistakes |
+| [`channels.md`](skills/openui/references/channels.md) | Slack, Microsoft Teams, Discord, Telegram, and WhatsApp bots: `createSlackUI`, `createEngine`, interactions, the message store, platform limits, and charts |
 
 ## Learn more
 
