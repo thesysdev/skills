@@ -40,15 +40,17 @@ The app needs `THESYS_API_KEY` in its `.env`. When you ask for it, tell the user
 - **Already pay OpenAI, Anthropic, or Google?** With BYOK, an org admin adds that provider key on the [BYOK page](https://console.thesys.dev/byok), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 - **No Thesys account at all:** the app can call their provider directly instead; follow [direct-provider.md](direct-provider.md). Say what they give up: Gateway's error correction, free models, and hosted history.
 
-Only the user creates the key. Ask them to run this in their own terminal, from the app directory:
+When you run on the user's own machine, ask whether you can create the key for them by running this from the app directory. Say that their browser will open so they can sign in:
 
 ```bash
 npx @openuidev/cli@latest generate-api-key
 ```
 
-It opens a browser sign-in, mints the key, and writes it to `.env`. `--file .env.local` changes the file. Alternatively, they can create a key in the [Thesys Console](https://console.thesys.dev/keys) and add it to `.env` themselves.
+Run it only after they say yes. Run it in the background: it waits up to 5 minutes for the sign-in, then writes the key to `.env` and prints only `THESYS_API_KEY written to .env`. `--file .env.local` changes the file. Never read the key back.
 
-Keep building while they do this. Wait for their confirmation before running anything that calls the model.
+If they'd rather not, you run in a remote or cloud workspace (the sign-in can't reach it), or the command says it needs an interactive shell, ask them to run the same command in their own terminal, or to create a key in the [Thesys Console](https://console.thesys.dev/keys) and add it to `.env` themselves.
+
+Keep building while they sign in. Wait for the command to finish, or for their confirmation, before running anything that calls the model.
 
 - The key must be in the environment that runs the app. Signing in on the user's laptop does not configure a remote or cloud workspace.
 - If the user puts off adding the key, finish the code, then say which checks could not run without it (streaming, persistence, tools).
