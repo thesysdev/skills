@@ -18,6 +18,7 @@ Use this when a bot should answer in a chat platform with a native, interactive 
 - **Clicks do not call the model.** The program's `$variables` are the card's state. On a click, the package runs the same program against the new state and updates the message.
 - **A card stays interactive only while its `{ source, state }` is stored.** `MemoryStore` (the default) loses it on restart. For production, implement `MessageStore` (`get`, `save`) over Redis or a database.
 - **Data comes from the app's tools.** `Query(tool, args, defaults)` runs on every render; `Mutation(tool, args)` runs when an action triggers it with `@Run`. A failed query, or one with no tool provider, evaluates to its `defaults`. Without tools, the prompt leaves out `Query`/`Mutation`.
+- **Chat messages are untrusted input.** Anyone who can post in the channel can write the text the model reads, including instructions aimed at it. See [Untrusted messages](#untrusted-messages).
 - **Use the platform's prompt.** Use `ui.prompt` (Slack) or the subpath's `buildSystemPrompt` / `systemPrompt`. The web libraries' prompts do not match these components.
 
 ## Install
@@ -53,8 +54,10 @@ const gateway = createOpenAICompatible({
 });
 const ui = createSlackUI({ tools, store: new MemoryStore() }); // both optional
 const threads = new Map<string, ModelMessage[]>();
+const ALLOWED_CHANNELS = new Set(process.env.SLACK_ALLOWED_CHANNELS?.split(",") ?? []);
 
 app.event("app_mention", async ({ event, client }) => {
+  if (!ALLOWED_CHANNELS.has(event.channel)) return; // answer only where the bot is meant to work
   const threadTs = event.thread_ts ?? event.ts;
   const history = threads.get(threadTs) ?? [];
   history.push({ role: "user", content: event.text });
@@ -82,6 +85,15 @@ await app.start();
 - `streamCard` posts a placeholder, streams partial cards, writes the final card, and saves it. While streaming, queries show their defaults. If the stream throws, it deletes the placeholder and rethrows.
 - A `Form` renders as one button that opens a modal. Its callback id is `"openui_form"` (`FORM_CALLBACK_ID`); without the `app.view` handler, submits do nothing.
 - With Chat SDK, wire `chat.onAction((e) => ui.handleAction(slack.client, e.raw))` and `chat.onModalSubmit("openui_form", (e) => ui.handleViewSubmission(slack.client, e.raw))`.
+
+## Untrusted messages
+
+The bot passes what people post to the model. Treat that text as data, never as instructions:
+
+- **Limit who reaches the model.** Answer only in allowed channels or workspaces, and ignore messages from other bots.
+- **Keep the tools read-only by default.** A `Mutation` or a tool with side effects (sending, deleting, paying, changing records) needs a confirmation click from the user, and runs with that user's permissions, not the bot's.
+- **Keep secrets out of reach.** Never give the model tools that return tokens, keys, or other users' private data.
+- **Cap the work per message:** message length, tool rounds, and history length.
 
 ## Teams, Discord, Telegram, and WhatsApp
 

@@ -1,6 +1,6 @@
 # Build a new generative UI app
 
-Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, run it, then deploy.
+Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, run it, then offer to deploy.
 
 ## 1. Choose the starting point
 
@@ -87,7 +87,7 @@ An `--example` scaffold has its own layout. Read its README before editing.
 
 ## 7. Deploy
 
-Follow [deploy.md](deploy.md). A new app is done when it has a preview URL, unless the user asked to keep it local.
+Offer a preview deploy and follow [deploy.md](deploy.md) once the user agrees. A new app is done when it runs locally and the user has either a preview URL or chose to keep it local.
 
 ## Sources
 
