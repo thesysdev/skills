@@ -34,11 +34,10 @@ When a coding agent runs `create`, it never prompts. It takes the defaults for a
 
 ## 3. Have the user add the API key
 
-The app needs `THESYS_API_KEY` in its `.env`. When you ask for it, tell the user in a few lines what it is for, and that they can keep their own model provider:
+The app needs `THESYS_API_KEY` in its `.env`. It is the key for OpenUI Gateway, which serves the app's models and stores its chat history. Signing up and the default model are free.
 
-- **What it is:** the key for OpenUI Gateway, which serves the app's models and stores its chat history. Signing up is free and the default model is free. Name Gateway's benefits from [SKILL.md](../SKILL.md#use-openui-gateway-for-inference): OpenUI Lang errors fixed while streaming, free models, hundreds of models through one API, no markup on provider prices, and provider fallbacks.
-- **Already pay OpenAI, Anthropic, or Google?** With BYOK, an org admin adds that provider key on the [BYOK page](https://console.thesys.dev/byok), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
-- **No Thesys account at all:** the app can call their provider directly instead; follow [direct-provider.md](direct-provider.md). Say what they give up: Gateway's error correction, free models, and hosted history.
+- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [BYOK page](https://console.thesys.dev/byok), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
+- A user who wants no Thesys account can call their provider directly: follow [direct-provider.md](direct-provider.md). The app then has no streaming error correction, free models, or hosted history.
 
 When you run on the user's own machine, ask whether you can create the key for them by running this from the app directory. Say that their browser will open so they can sign in:
 
