@@ -2,12 +2,12 @@
 
 Use this when the user wants an agent that builds dashboards from a chat request: a layout of charts, tables, metrics, and filters that loads fresh data every time it opens. The agent builds a dashboard once. The user then reopens, filters, and refreshes it without another model call.
 
-Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev/server` (`OpenUIClient`, `defineDashboard`, `openui.artifacts`), and the browser APIs are in `@openuidev/react-ui/cloud` (`OpenUICloudProvider`, `LiveArtifactRenderer`, `useArtifactList`). Check that the installed versions export them before writing code. Tool rounds, `{ stream: true }`, `maxToolRounds` and `reasoningEffort` need `@openuidev/server` 0.5.2 or later; the build steps in the renderer need `@openuidev/react-ui` 0.19.0 or later.
+Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev/server` (`OpenUIClient`, `defineDashboard`, `openui.artifacts`), and the browser APIs are in `@openuidev/react-ui/cloud` (`OpenUICloudProvider`, `LiveArtifactRenderer`, `useArtifactList`). Check that the installed versions export them before writing code. Tool rounds, `{ stream: true }`, `maxToolRounds` and `reasoningEffort` need `@openuidev/server` 0.5.2 or later, and `dashboards.tools()` the release after 0.6.0; the build steps in the renderer need `@openuidev/react-ui` 0.19.0 or later.
 
 ## How it fits together
 
 1. **Set up:** the server defines dashboards once with a component library, a model, and data tools.
-2. **Generate:** the agent's `create_dashboard` tool calls `dashboards.create()` with `{ stream: true }`, so the dashboard shows while it's being built. The first response arrives as soon as the dashboard has an id, and the renderer shows it building, with its steps. The last arrives once the dashboard is saved, and the agent returns it as the tool result. Without `stream`, the call resolves once the dashboard starts generating, after the model has checked the data.
+2. **Generate:** the agent's `create_dashboard` tool, from `dashboards.tools()`, calls `dashboards.create()` with `{ stream: true }`, so the dashboard shows while it's being built. The first response arrives as soon as the dashboard has an id, and the renderer shows it building, with its steps. The last arrives once the dashboard is saved, and the agent returns it as the tool result. Without `stream`, the call resolves with that last response, once the dashboard is saved or failed.
 3. **Render:** the chat passes the tool result to `LiveArtifactRenderer`, which shows the dashboard as it's built.
 4. **Load data:** each time the dashboard opens, the renderer sends its queries to an interpreter route on the app's server. The route runs the data tools, and generated scripts run in OpenUI's JS interpreter, which has no network or file access.
 5. **Edit:** the agent's `edit_dashboard` tool calls `dashboards.edit()` with the dashboard's id. Only the parts the prompt describes change.
@@ -195,94 +195,56 @@ When the token route needs custom headers, such as an `Authorization` header, pa
 
 ### 5. Give the agent the tools
 
-The dashboard tools run the build inside the chat request, with `stream: true` until the dashboard is saved, so the route needs a timeout long enough for it. `maxDuration` is how Vercel sets it; other hosts have their own setting:
+The dashboard tools run the build inside the chat request until the dashboard is saved, with or without `stream`, so the route needs a timeout long enough for it. `maxDuration` is how Vercel sets it; other hosts have their own setting:
 
 ```ts title="app/api/chat/route.ts"
 // The dashboard tools run the build inside this request; give it time to finish.
 export const maxDuration = 300;
 ```
 
-With the Vercel AI SDK, stream each tool's output with `{ stream: true }`. Each call yields two responses: the first as soon as the dashboard has an id ("Started…" for a new dashboard), so the renderer shows it building, and the last, "Created…", "Edited…", or "Couldn't…", once it's saved or failed. The model reads the last one, which also says whether the build failed.
+`dashboards.tools()` returns `create_dashboard`, `edit_dashboard`, and `get_dashboard`, with descriptions tuned for the model. Build them per request with the signed-in user. With the Vercel AI SDK, pass `stream: true` and the request's signal, and add them to the agent's tools:
 
-```ts title="lib/dashboard-tools.ts"
-import { tool } from "ai";
-import { z } from "zod";
-import { dashboards } from "./openui";
+```ts title="app/api/chat/route.ts"
+const tools = await dashboards.tools(
+  { userId: session.user.id, groupIds: session.user.teamIds },
+  { stream: true, signal: request.signal },
+);
 
-export function dashboardTools(context: { userId: string; groupIds?: string[] }) {
-  return {
-    create_dashboard: tool({
-      description:
-        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard starts generating.",
-      inputSchema: z.object({
-        title: z.string().min(1).describe('A short title, such as "Orders, last 30 days".'),
-        prompt: z
-          .string()
-          .min(1)
-          .describe("What to build: the sections, metrics, charts, tables, and filters, and which data each shows."),
-      }),
-      async *execute({ title, prompt }, { abortSignal }) {
-        for await (const message of dashboards.create({ title, prompt }, context, {
-          stream: true,
-          signal: abortSignal,
-        })) {
-          yield message;
-        }
-      },
-    }),
-    edit_dashboard: tool({
-      description:
-        "Change a dashboard in place, such as adding a chart or a section. Returns once the change starts.",
-      inputSchema: z.object({
-        id: z.string().min(1).describe("The dashboard's id, from its tool result."),
-        prompt: z.string().min(1).describe("The change to make."),
-      }),
-      async *execute({ id, prompt }, { abortSignal }) {
-        for await (const message of dashboards.edit({ id, prompt }, context, {
-          stream: true,
-          signal: abortSignal,
-        })) {
-          yield message;
-        }
-      },
-    }),
-    get_dashboard: tool({
-      description: "Read a dashboard the user can open, to see what it shows.",
-      inputSchema: z.object({
-        id: z.string().min(1).describe("The dashboard's id, from its tool result."),
-      }),
-      execute: async ({ id }, { abortSignal }) => {
-        const { name, content, isEditable } = await dashboards.get({ id }, context, {
-          signal: abortSignal,
-        });
-        return { name, content, isEditable };
-      },
-    }),
-  };
-}
+const result = streamText({
+  model,
+  system,
+  messages: await convertToModelMessages(messages),
+  tools: { ...tools, ...appTools },
+});
 ```
 
-Build the tools per request with the signed-in user: `dashboardTools({ userId: session.user.id, groupIds: session.user.teamIds })`. Where the framework can't stream tool output, drop `stream: true` and return the one response: it arrives once the dashboard starts generating, after the model has checked the data, and doesn't report a later failure. With the OpenAI SDK, declare the same three function tools and, for each call, push `{ role: "tool", tool_call_id, content: await dashboards.create(...) }` (or `edit`; for `get`, the picked fields as JSON). Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
+With `stream: true`, create and edit yield two responses:
+- the first as soon as the dashboard has an id ("Started…" for a new dashboard), so the renderer shows it building;
+- the last, "Created…", "Edited…", or "Couldn't…", once it's saved or failed.
 
-`dashboards.get()` reads as the user in `context`: a dashboard they can't open throws `OpenUIApiError` with status 404. Return only what the model needs; the full dashboard also lists its shares.
+The model reads the last one, which also says whether the build failed. `signal` stops a build when the chat request ends.
+
+Frameworks that can't stream tool output take the tools without `stream`. The call resolves with the last response, once the dashboard is saved or failed, so it also says whether the build failed. For each tool `t`:
+- **LangChain or LangGraph:** `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`.
+- **Mastra:** `createTool({ id: t.name, description: t.description, inputSchema: t.inputSchema, execute: t.execute })`.
+- **OpenAI SDK:** declare `{ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }`. Answer each call with `{ role: "tool", tool_call_id, content: await tools[name].execute(JSON.parse(args)) }`.
+
+What `execute` returns:
+- **create and edit:** OpenUI Cloud's response, followed by a one-line reply reminder for the model. The renderer reads the response and ignores the reminder.
+- **get:** the dashboard's `name`, `content`, and `isEditable` as JSON, read as the user. A dashboard they can't open throws `OpenUIApiError` with status 404.
+
+Failures throw OpenUI Cloud's `OpenUIApiError` as is.
+
+Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
 
 The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
 
-Add guidance to the agent's system prompt:
+The tool descriptions carry the guidance the model needs:
+- create only when asked, and "it" means the latest dashboard;
+- write a complete prompt with no numbers;
+- reply in one sentence.
 
-```text
-Dashboards load their own data from these tools every time they open:
-- get_orders_by_day: order count and revenue per day
-
-- When the user asks for a dashboard, call create_dashboard with a short title and a prompt describing the sections, metrics, charts, tables, and filters, and which data each shows. Don't put numbers in the prompt.
-- To change a dashboard, call edit_dashboard with the id from the tool result that created it. "It" means the latest dashboard. Create a new one only when asked.
-- To see what a dashboard shows, call get_dashboard with its id.
-- The user watches the dashboard being built. Don't repeat the tool result.
-- After a tool call, reply in one or two sentences: what the dashboard shows and one change they could ask for.
-- You can't see the data, so don't state numbers.
-```
-
-List the data tools in the prompt so the agent knows what dashboards can show.
+`create_dashboard` also lists the data tools dashboards can show, taken from `defineDashboard`. The agent's system prompt needs nothing more about dashboards.
 
 ### 6. Render the tool result
 
@@ -405,10 +367,10 @@ The model writes both from the prompt. Ask for them in the `create_dashboard` pr
 ## Rules
 
 - **Take `userId` and `groupIds` from the session**, never from the request body. Pass the same values everywhere: `create`, `edit`, `get`, `interpreter.execute`, `createFrontendToken`, and any `openui.artifacts` call made for a user.
-- **Give the agent `dashboards.get()`, never `openui.artifacts`.** The model picks the id, so its reads must run as the signed-in user. `openui.artifacts` without a `userId` reads any dashboard in the org.
+- **Give the agent `get_dashboard` from `dashboards.tools()`, never `openui.artifacts`.** The model picks the id, so its reads must run as the signed-in user. `openui.artifacts` without a `userId` reads any dashboard in the org.
 - **A dashboard always has a user.** `create`, `edit`, `get`, and the interpreter refuse a context without `userId`. OpenUI Cloud answers a dashboard request from the API key alone with 400 `needs_user`.
 - **Treat the `create` and `edit` response as opaque.** Return it unchanged as the tool result, and pass it unchanged to `LiveArtifactRenderer`. Don't parse it or build it by hand.
-- **One edit at a time.** While a dashboard is being created or edited, `edit` throws `OpenUIApiError` with status 409; it isn't queued. Return the error's message to the model so it can ask the user to try again.
+- **One edit at a time.** While a dashboard is being created or edited, `edit` throws `OpenUIApiError` with status 409; it isn't queued. The tool throws it, and the framework hands its message to the model, which can ask the user to try again.
 - **Use one library on both sides.** The spec passed to `defineDashboard` and the `library` passed to the renderer must come from the same library and version. Regenerate the spec after changing the library.
 - **Keep `THESYS_API_KEY` on the server.** The browser uses only the frontend token. The user creates the key (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
 - **Keep numbers out of prompts.** Dashboards load data through tools; numbers in a prompt go stale.
