@@ -94,14 +94,14 @@ import type { Tool } from "openai/resources/responses/responses";
 tools: [
   { type: "web_search" },
   { type: "image_search" } as unknown as Tool,
-  { type: "mcp", server_label: "deepwiki", server_url: "https://mcp.deepwiki.com/mcp" } as unknown as Tool,
+  { type: "mcp", server_label: "docs", server_url: "https://mcp.example.com/mcp" } as unknown as Tool,
 ],
 ```
 
 The casts are needed while image search and MCP are missing from the OpenAI SDK's tool types.
 
 - **Your own search tools:** to implement web or image search as the app's own function tools, call the Search API; see [search.md](search.md).
-- **MCP:** declare servers on every request that needs them. An MCP entry also takes `headers`. Load auth headers from server-side secrets, and send them only to an origin the user approved. If the model seems to ignore a server, check the stream's `mcp_list_tools` item for an `error` before concluding it chose not to use it.
+- **MCP:** connect only servers the user names and trusts. A server's tool list and results reach the model and can steer it, so treat them as untrusted data. The URL above is a placeholder; never add a third-party server on your own. Declare servers on every request that needs them. An MCP entry also takes `headers`. Load auth headers from server-side secrets, and send them only to an origin the user approved. If the model seems to ignore a server, check the stream's `mcp_list_tools` item for an `error` before concluding it chose not to use it.
 - **Function tools:** the model emits a `function_call`; the app runs it on the server and continues with a matching `function_call_output`, until the model answers with OpenUI Lang. This is not the Chat Completions loop; there are no `role: "tool"` messages.
   - Run only tools the app declared. Never run Gateway-owned calls (names starting with `thesys_`).
   - Skip a call whose `function_call_output` is already in the same stream; it is settled.
