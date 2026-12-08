@@ -6,7 +6,7 @@ An app on the Gateway Responses API can instead declare Gateway's built-in `web_
 
 Search needs `THESYS_API_KEY` on the server, created by the user (see [SKILL.md](../SKILL.md#never-handle-api-keys)). Call it from the server, never from the browser.
 
-For pricing, link https://www.openui.com/docs/gateway/pricing-credits.
+Every organization gets 200 free web searches and 200 free image searches each calendar month (UTC), on every plan. Gateway's hosted `web_search` and `image_search` tools use the same free searches. After them, each search is billed to credits. [Limits](https://console.thesys.dev/limits) shows how many free searches are left. For prices, link https://www.openui.com/docs/gateway/pricing-credits.
 
 ## Call the API
 
@@ -49,7 +49,7 @@ Errors look like `{ error: { message, type, param } }`:
 
 - `400`: the body is invalid. `message` is a list of every problem.
 - `401`: the key is missing or invalid.
-- `429`: the organization is out of credits, has reached a limit, or has billing suspended. Retrying does not help. Decide by `type` and show the user `message`, as in the error table in SKILL.md. Search always uses credits: a provider key (BYOK) doesn't pay for it.
+- `429`: the organization is out of credits, has reached a limit, or has billing suspended. Retrying does not help. Decide by `type` and show the user `message`, as in the error table in SKILL.md. Past the free monthly searches, search uses credits: a provider key (BYOK) doesn't pay for it. An organization with no credits gets `insufficient_balance` once its free searches are used up.
 - `500`: the search provider failed. Nothing is charged; retry once.
 
 ## Use as a tool
