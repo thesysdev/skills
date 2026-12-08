@@ -7,7 +7,7 @@ Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev
 ## How it fits together
 
 1. **Set up:** the server defines dashboards once with a component library, a model, and data tools.
-2. **Generate:** the agent's `create_dashboard` tool calls `dashboards.create()` with `{ stream: true }`, so the dashboard shows while it's being built. The first response arrives as soon as the dashboard has an id, and the renderer shows it building, with its steps. The last arrives once the dashboard is saved, and the agent returns it as the tool result. Without `stream`, the call resolves once the dashboard starts generating, after the model has checked the data.
+2. **Generate:** the agent's `create_dashboard` tool calls `dashboards.create()` with `{ stream: true }`, so the dashboard shows while it's being built. The first response arrives as soon as the dashboard has an id, and the renderer shows it building, with its steps. The last arrives once the dashboard is saved, and the agent returns it as the tool result. Without `stream`, the call resolves with that last response, once the dashboard is saved or failed.
 3. **Render:** the chat passes the tool result to `LiveArtifactRenderer`, which shows the dashboard as it's built.
 4. **Load data:** each time the dashboard opens, the renderer sends its queries to an interpreter route on the app's server. The route runs the data tools, and generated scripts run in OpenUI's JS interpreter, which has no network or file access.
 5. **Edit:** the agent's `edit_dashboard` tool calls `dashboards.edit()` with the dashboard's id. Only the parts the prompt describes change.
@@ -195,7 +195,7 @@ When the token route needs custom headers, such as an `Authorization` header, pa
 
 ### 5. Give the agent the tools
 
-The dashboard tools run the build inside the chat request, with `stream: true` until the dashboard is saved, so the route needs a timeout long enough for it. `maxDuration` is how Vercel sets it; other hosts have their own setting:
+The dashboard tools run the build inside the chat request until the dashboard is saved, with or without `stream`, so the route needs a timeout long enough for it. `maxDuration` is how Vercel sets it; other hosts have their own setting:
 
 ```ts title="app/api/chat/route.ts"
 // The dashboard tools run the build inside this request; give it time to finish.
@@ -213,7 +213,7 @@ export function dashboardTools(context: { userId: string; groupIds?: string[] })
   return {
     create_dashboard: tool({
       description:
-        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard starts generating.",
+        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard is built.",
       inputSchema: z.object({
         title: z.string().min(1).describe('A short title, such as "Orders, last 30 days".'),
         prompt: z
@@ -232,7 +232,7 @@ export function dashboardTools(context: { userId: string; groupIds?: string[] })
     }),
     edit_dashboard: tool({
       description:
-        "Change a dashboard in place, such as adding a chart or a section. Returns once the change starts.",
+        "Change a dashboard in place, such as adding a chart or a section. Returns once the change is made.",
       inputSchema: z.object({
         id: z.string().min(1).describe("The dashboard's id, from its tool result."),
         prompt: z.string().min(1).describe("The change to make."),
@@ -262,7 +262,7 @@ export function dashboardTools(context: { userId: string; groupIds?: string[] })
 }
 ```
 
-Build the tools per request with the signed-in user: `dashboardTools({ userId: session.user.id, groupIds: session.user.teamIds })`. Where the framework can't stream tool output, drop `stream: true` and return the one response: it arrives once the dashboard starts generating, after the model has checked the data, and doesn't report a later failure. With the OpenAI SDK, declare the same three function tools and, for each call, push `{ role: "tool", tool_call_id, content: await dashboards.create(...) }` (or `edit`; for `get`, the picked fields as JSON). Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
+Build the tools per request with the signed-in user: `dashboardTools({ userId: session.user.id, groupIds: session.user.teamIds })`. Where the framework can't stream tool output, drop `stream: true` and return the one response: it arrives once the dashboard is saved or failed, and says which, like the last streamed one. With the OpenAI SDK, declare the same three function tools and, for each call, push `{ role: "tool", tool_call_id, content: await dashboards.create(...) }` (or `edit`; for `get`, the picked fields as JSON). Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
 
 `dashboards.get()` reads as the user in `context`: a dashboard they can't open throws `OpenUIApiError` with status 404. Return only what the model needs; the full dashboard also lists its shares.
 
