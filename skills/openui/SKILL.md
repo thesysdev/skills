@@ -69,7 +69,7 @@ Use `pnpm dlx`, `bunx`, or `yarn dlx` in place of `npx` when the project uses th
 
 ### Never handle API keys
 
-Only the user creates API keys. Ask them to run `npx @openuidev/cli@latest generate-api-key` in their own terminal, or to create a key in the [Thesys Console](https://console.thesys.dev/keys) and save it as `THESYS_API_KEY`. Never invent, print, echo, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
+Only the user creates API keys. When you ask for `THESYS_API_KEY`, say why the app needs it and that BYOK keeps their own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). Ask them to run `npx @openuidev/cli@latest generate-api-key` in their own terminal, or to create a key in the [Thesys Console](https://console.thesys.dev/keys) and save it as `THESYS_API_KEY`. Never invent, print, echo, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
 
 ### Send API errors to the place that fixes them
 
