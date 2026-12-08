@@ -29,7 +29,7 @@ To use an OpenAI, Anthropic, or Google subscription through Gateway, an organiza
 
 - BYOK is on every plan, including the free tier.
 - A provider key applies only to its provider: an OpenAI key covers `openai/*` models. Other providers use Gateway credits, and fail when the organization has none.
-- A provider key pays for model inference only. Inbuilt tools such as web and image search, and Autofix, always use Gateway credits.
+- A provider key pays for model inference only. Inbuilt tools such as web and image search, and Autofix, use Gateway credits (web and image search after their free monthly searches; see [search.md](search.md)).
 - The app keeps authenticating with `THESYS_API_KEY`. No code changes.
 - Only organization admins can add keys. Explain which credential the console asks for without prescribing fields (for example Google's), let the user enter it, and continue after they confirm.
 
@@ -279,7 +279,7 @@ Chat Completions returns tool calls; the application runs them:
 
 Agent frameworks (LangGraph, the Vercel AI SDK) already run this loop; add tools the framework's way.
 
-Hosted tools (`web_search`, `image_search`, remote MCP) work only with the Responses API. Never declare them on Chat Completions; see [gateway-responses.md](gateway-responses.md#hosted-tools).
+Hosted tools (`web_search`, `image_search`, remote MCP) work only with the Responses API. Never declare them on Chat Completions; see [gateway-responses.md](gateway-responses.md#hosted-tools). To give a Chat Completions agent web or image search, declare a function tool whose handler calls the Search API endpoints; see [search.md](search.md#use-as-a-tool). The free search quota applies either way.
 
 ## Secure the route
 
