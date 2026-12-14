@@ -1,9 +1,10 @@
 # Deploy
 
-Use this to put an OpenUI app on a URL. `npx @openuidev/cli@latest deploy` deploys to Vercel. It is the last step of a new app, unless the user asked to keep it local.
+Use this to put an OpenUI app on a URL. `npx @openuidev/cli@latest deploy` deploys to Vercel. Offer it as the last step of a new app, unless the user asked to keep it local.
 
 ## Before deploying
 
+- **The user said yes to this deploy.** Deploying creates or changes a project in the user's Vercel account and uploads env values. Before running it, tell the user which env keys will be sent (by name, never values), and run it only after they agree. Ask again for `--prod`.
 - **The app runs locally,** and the user has confirmed it works.
 - **`THESYS_API_KEY` is in `.env` or `.env.local`.** Without it the deployed app fails on its first model call. If it is missing, ask the user to add it first (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
 
@@ -25,14 +26,14 @@ npx @openuidev/cli@latest deploy
 
 | Option | Effect |
 | --- | --- |
-| `-y`, `--yes` | Skip confirmations, and save missing env keys to the Vercel project |
+| `-y`, `--yes` | Skip confirmations, and save missing env keys to the Vercel project. Use it only when the user asked for it |
 | `--skip-env` | Do not send or save local `.env` / `.env.local` values |
 | `--no-interactive` | Never prompt; implies `--yes` |
 | `--verbose` | Show full logs |
 
 - Any other flag, such as `--prod` or `--scope`, is passed to Vercel. `--` also separates them: `deploy --skip-env -- --force`.
-- By default, allowlisted keys from `.env` and `.env.local`, including `THESYS_API_KEY`, go to the deployment. Pass `--skip-env` only when the user wants local values kept off it.
-- Pass `--yes` or `--no-interactive` only for an unattended run or when there is no terminal.
+- By default, allowlisted keys from `.env` and `.env.local`, including `THESYS_API_KEY`, go to the deployment. Pass `--skip-env` when the user wants local values kept off it, or is unsure.
+- Pass `--yes` or `--no-interactive` only when the user approved an unattended run, or there is no terminal and they already agreed to the deploy and its env keys.
 - A project not yet linked to Vercel is linked first. If that needs the user to sign in to Vercel, ask them to; a missing login is not a reason to skip the deploy.
 
 ## Verify

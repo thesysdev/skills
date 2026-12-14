@@ -1,6 +1,6 @@
 # Build a new generative UI app
 
-Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, run it, then deploy.
+Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, run it, then offer to deploy.
 
 ## 1. Choose the starting point
 
@@ -34,15 +34,22 @@ When a coding agent runs `create`, it never prompts. It takes the defaults for a
 
 ## 3. Have the user add the API key
 
-The app needs `THESYS_API_KEY` in its `.env`. Only the user creates it. Ask them to run this in their own terminal, from the app directory:
+The app needs `THESYS_API_KEY` in its `.env`. It is the key for OpenUI Gateway, which serves the app's models and stores its chat history. Signing up and the default model are free.
+
+- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [BYOK page](https://console.thesys.dev/byok), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
+- A user who wants no Thesys account can call their provider directly: follow [direct-provider.md](direct-provider.md). The app then has no streaming error correction, free models, or hosted history.
+
+When you run on the user's own machine, ask whether you can create the key for them by running this from the app directory. Say that their browser will open so they can sign in:
 
 ```bash
 npx @openuidev/cli@latest generate-api-key
 ```
 
-It opens a browser sign-in, mints the key, and writes it to `.env`. `--file .env.local` changes the file. Alternatively, they can create a key in the [Thesys Console](https://console.thesys.dev/keys) and add it to `.env` themselves.
+Run it only after they say yes. Run it in the background: it waits up to 5 minutes for the sign-in, then writes the key to `.env` and prints only `THESYS_API_KEY written to .env`. `--file .env.local` changes the file. Never read the key back.
 
-Keep building while they do this. Wait for their confirmation before running anything that calls the model.
+If they'd rather not, you run in a remote or cloud workspace (the sign-in can't reach it), or the command says it needs an interactive shell, ask them to run the same command in their own terminal, or to create a key in the [Thesys Console](https://console.thesys.dev/keys) and add it to `.env` themselves.
+
+Keep building while they sign in. Wait for the command to finish, or for their confirmation, before running anything that calls the model.
 
 - The key must be in the environment that runs the app. Signing in on the user's laptop does not configure a remote or cloud workspace.
 - If the user puts off adding the key, finish the code, then say which checks could not run without it (streaming, persistence, tools).
@@ -87,7 +94,7 @@ An `--example` scaffold has its own layout. Read its README before editing.
 
 ## 7. Deploy
 
-Follow [deploy.md](deploy.md). A new app is done when it has a preview URL, unless the user asked to keep it local.
+Offer a preview deploy and follow [deploy.md](deploy.md) once the user agrees. A new app is done when it runs locally and the user has either a preview URL or chose to keep it local.
 
 ## Sources
 
