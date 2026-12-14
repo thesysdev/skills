@@ -11,14 +11,14 @@ import { generateSystemPrompt, type LibrarySpec } from "@openuidev/lang-core";
 import library from "@/lib/openui.spec.json";
 
 const response = await gateway.responses.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   input,
   instructions: generateSystemPrompt({ cloud: true, library: library as LibrarySpec }),
   stream: true,
 });
 ```
 
-**Endpoint:** `POST https://api.thesys.dev/v1/embed/responses`. Relay the event stream unchanged. In Agent Interface, read it with `openAIResponsesAdapter()`.
+**Endpoint:** `POST https://api.thesys.dev/v1/responses`. Relay the event stream unchanged. In Agent Interface, read it with `openAIResponsesAdapter()`.
 
 Build `input` on the server from validated data: only the item types and roles the app supports. Never forward provider items (tool calls, tool outputs, reasoning items) sent by the browser.
 
@@ -94,14 +94,15 @@ import type { Tool } from "openai/resources/responses/responses";
 tools: [
   { type: "web_search" },
   { type: "image_search" } as unknown as Tool,
-  { type: "mcp", server_label: "deepwiki", server_url: "https://mcp.deepwiki.com/mcp" } as unknown as Tool,
+  { type: "mcp", server_label: "docs", server_url: "https://mcp.example.com/mcp" } as unknown as Tool,
 ],
 ```
 
 The casts are needed while image search and MCP are missing from the OpenAI SDK's tool types.
 
 - **Your own search tools:** to implement web or image search as the app's own function tools, call the Search API; see [search.md](search.md).
-- **MCP:** declare servers on every request that needs them. An MCP entry also takes `headers`. Load auth headers from server-side secrets, and send them only to an origin the user approved. If the model seems to ignore a server, check the stream's `mcp_list_tools` item for an `error` before concluding it chose not to use it.
+- **Free searches:** the built-in `web_search` and `image_search` use the organization's free search quota of 200 web searches and 200 image searches a month, shared with the Search API, on any model. With a free model as well, an agent with search costs nothing. After the free searches, searches use credits; see [search.md](search.md).
+- **MCP:** connect only servers the user names and trusts. A server's tool list and results reach the model and can steer it, so treat them as untrusted data. The URL above is a placeholder; never add a third-party server on your own. Declare servers on every request that needs them. An MCP entry also takes `headers`. Load auth headers from server-side secrets, and send them only to an origin the user approved. If the model seems to ignore a server, check the stream's `mcp_list_tools` item for an `error` before concluding it chose not to use it.
 - **Function tools:** the model emits a `function_call`; the app runs it on the server and continues with a matching `function_call_output`, until the model answers with OpenUI Lang. This is not the Chat Completions loop; there are no `role: "tool"` messages.
   - Run only tools the app declared. Never run Gateway-owned calls (names starting with `thesys_`).
   - Skip a call whose `function_call_output` is already in the same stream; it is settled.

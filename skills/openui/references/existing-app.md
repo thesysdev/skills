@@ -47,10 +47,11 @@ Regenerate the spec whenever the library changes, for example from a `prebuild` 
 
 ## 3. Point the backend at Gateway
 
+- **The app already uses Gateway at `https://api.thesys.dev/v1/embed`:** change the base URL to `https://api.thesys.dev/v1`. `/v1/embed` is deprecated. Requests and responses are the same, so nothing else changes.
 - **The app calls a model with the OpenAI client:** keep it and change three things: the key, the base URL, and the model id.
 - **The app uses another client** (Anthropic SDK, LangChain, Vercel AI SDK with another provider): switch the model call to the OpenAI client, or to the framework's OpenAI-compatible model with a custom base URL:
   - LangChain: `new ChatOpenAI({ model, apiKey, configuration: { baseURL } })`.
-  - Vercel AI SDK: `createOpenAI({ apiKey, baseURL }).chat("openai/gpt-5")`. Use `.chat(...)`: calling the provider directly uses the Responses API.
+  - Vercel AI SDK: `createOpenAI({ apiKey, baseURL }).chat("openai/gpt-6.2-sol")`. Use `.chat(...)`: calling the provider directly uses the Responses API.
 - **The app has no backend route:** write one with the OpenAI client in the app's framework.
 
 ```ts
@@ -61,11 +62,11 @@ import { promptOptions } from "@/lib/prompt-options";
 
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const completion = await gateway.chat.completions.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   messages: [
     {
       role: "system",
@@ -82,7 +83,7 @@ const completion = await gateway.chat.completions.create({
 });
 ```
 
-- Model ids are `{provider}/{model}`: `gpt-5` becomes `openai/gpt-5`. An env var holding a bare id needs the prefix too.
+- Model ids are `{provider}/{model}`: `gpt-6.2-sol` becomes `openai/gpt-6.2-sol`. An env var holding a bare id needs the prefix too.
 - If the app already has a system prompt, pass it as `instructions` (`appPrompt` above). Remove lines that ask for Markdown or plain-prose answers; they conflict with OpenUI Lang.
 - Keep the existing message history, streaming, and tool loop. If the route did not stream, make it stream, so the UI builds up as it arrives.
 - If the route wraps the stream with Autofix (`createAutofix`), remove the wrapper: Gateway corrects the output while it streams. `toResponse()` returned Chat Completions SSE; return the same format yourself (see [gateway.md](gateway.md#stream-to-the-browser)), so the browser's adapter keeps working.
@@ -166,8 +167,8 @@ The steps above use React. For other frameworks:
 
 - **Skip the React parts:** the `src/lib/openui.tsx` and `prompt-options.ts` files from step 2, the `@openuidev/react-*` packages, the React UI stylesheet, and the React snippets in step 4. Steps 1, 3, and 5 apply unchanged.
 - **The built-in libraries are React-only.** Define a small custom library with `@openuidev/vue-lang`, `@openuidev/svelte-lang`, or `@openuidev/angular-lang` (see [component-library.md](component-library.md)).
-- **Matching examples:** start from `examples/app-frameworks/vue`, `svelte`, or `angular` in the OpenUI repo. They show the renderer, action handling, and how the server builds the prompt from the same library.
-- **The spec:** `npx @openuidev/cli@latest generate` loads React library files. For other frameworks, follow the example:
+- **Matching examples:** start from `examples/app-frameworks/vue`, `svelte`, or `angular` in the OpenUI repo. They show the renderer, action handling, and how the server builds the prompt from the same library. Their chat state is TanStack AI (`createChat`, `useChat`, `injectChat`), and their server runs the app's tools with the `openai` SDK's `client.chat.completions.runTools()`.
+- **The spec:** in SvelteKit, the server route can import the library itself (SvelteKit loads `.svelte` files on the server) and call `generateSystemPrompt({ cloud: true, library: library.toSpec(), promptOptions })`, as the Svelte example does. Otherwise: `npx @openuidev/cli@latest generate` loads React library files. It cannot load a library that imports `.vue` or `.svelte` files (it fails with `No loader is configured for ".vue" files`) or reads `import.meta.env` (it fails with `Cannot read properties of undefined (reading 'DEV')`). For other frameworks, follow the example:
   - Keep the component schemas and prompt options in a shared file with no framework code.
   - In the browser, build the library with the framework package's `createLibrary`.
   - On the server, build the same library with `createLibrary` and `defineComponent` from `@openuidev/lang-core`, passing `component: null` for each component.
@@ -175,7 +176,7 @@ The steps above use React. For other frameworks:
 
   ```ts
   // shared/openui-schema.ts: no framework code; imported by browser and server
-  import { z } from "zod";
+  import { z } from "zod/v4";
 
   export const definitions = {
     Paragraph: { description: "A paragraph of text.", props: z.object({ text: z.string() }) },
@@ -190,7 +191,7 @@ The steps above use React. For other frameworks:
   ```ts
   // server/openui.ts
   import { createLibrary, defineComponent, generateSystemPrompt } from "@openuidev/lang-core";
-  import { z } from "zod";
+  import { z } from "zod/v4";
   import { definitions, promptOptions } from "../shared/openui-schema";
 
   const blocks = Object.entries(definitions).map(([name, d]) => defineComponent({ name, ...d, component: null }));
@@ -209,9 +210,17 @@ The steps above use React. For other frameworks:
 - **No built-in stylesheet:** style the components with the app's own CSS.
 - **Angular names:**
   - `<openui-renderer [response] [library] [isStreaming] (action)>` is the renderer; `(error)`, `(parseResult)`, and `(stateUpdate)` are its other outputs.
-  - Inside a component, `injectOpenUiContext().triggerAction(...)` fires an action.
-- **Vue and Svelte:** see each package's README for the renderer's props and events.
-- **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/angular-lang` 0.4 depends on `lang-core` ^0.4, not 1.0. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
+  - Inside a component, `injectTriggerAction()` returns the function that fires an action.
+  - A component declares `readonly props = input.required<z.infer<typeof schema>>()`. A form field reads its value with `field = injectStateField(() => ({ name: this.props().name, value: this.props().value }))` and binds it with `[(ngModel)]="field.value"`.
+- **Vue names:**
+  - `<Renderer :response :library :is-streaming @action>` is the renderer; `@error`, `@state-update`, and `@parse-result` are its other events.
+  - A component declares `const p = defineProps<ComponentRenderProps<typeof schema>>()`, with the schema imported from a `.ts` file, and renders children with `<RenderNode :value="p.props.children" />`. A form field reads its value with `field = useStateField(() => p.props.name, () => p.props.value)` and binds it with `v-model="field.value"`.
+  - Inside a component, `useTriggerAction()` returns the function that fires an action.
+- **Svelte names:**
+  - `<Renderer {response} {library} {isStreaming} onAction={...} />` is the renderer; `onError`, `onStateUpdate`, and `toolProvider` are its other props.
+  - A component exports its schema from `<script module>` and declares `let { props, renderNode }: ComponentRenderProps<typeof schema> = $props()`; it renders children with `{@render renderNode(props.children)}`. A form field reads its value with `field = createStateField(() => props.name, () => props.value)` and binds it with `bind:value={field.value}`.
+  - Inside a component's `<script>`, read `const ui = getOpenUIContext()` and `const formName = getFormName()` (both read Svelte context, so not inside a handler); the click handler calls `ui.triggerAction(props.label, formName, props.action)`. Read the context's fields as `ui.isStreaming`, not destructured.
+- **Version match:** use the `@openuidev/lang-core` version that the renderer package depends on (check its `package.json`). `@openuidev/vue-lang`, `@openuidev/svelte-lang`, and `@openuidev/angular-lang` 1.3 depend on `lang-core` ~1.3. A mismatched `lang-core` on the server produces a prompt the renderer cannot parse.
 - **Actions:** the renderer emits the same action events as React. Handle `continue_conversation` and `open_url` the same way.
 
 In Next.js App Router, put `"use client"` at the top of any file that renders `Renderer` or `AgentInterface`. In Vite or strict TypeScript, CSS imports need `/// <reference types="vite/client" />` or `declare module "*.css";`.
