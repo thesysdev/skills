@@ -2,7 +2,7 @@
 
 Use this when the user wants an agent that builds dashboards from a chat request: a layout of charts, tables, metrics, and filters that loads fresh data every time it opens. The agent builds a dashboard once. The user then reopens, filters, and refreshes it without another model call.
 
-Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev/server` (`OpenUIClient`, `defineDashboard`, `openui.artifacts`), and the browser APIs are in `@openuidev/react-ui/cloud` (`OpenUICloudProvider`, `LiveArtifactRenderer`, `useArtifactList`). Check that the installed versions export them before writing code. Tool rounds, `{ stream: true }`, `maxToolRounds` and `reasoningEffort` need `@openuidev/server` 0.5.2 or later; the build steps in the renderer need `@openuidev/react-ui` 0.19.0 or later.
+Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev/server` (`OpenUIClient`, `defineDashboard`, `openui.artifacts`), and the browser APIs are in `@openuidev/react-ui/cloud` (`OpenUICloudProvider`, `LiveArtifactRenderer`, `useArtifactList`). Check that the installed versions export them before writing code. Tool rounds, `{ stream: true }`, `maxToolRounds` and `reasoningEffort` need `@openuidev/server` 0.5.2 or later. Calls without `stream` wait for the build only from 0.9.0 (earlier, they return "Started…" while the dashboard is still empty). The build steps in the renderer need `@openuidev/react-ui` 0.19.0 or later.
 
 ## How it fits together
 
