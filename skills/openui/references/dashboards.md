@@ -2,7 +2,7 @@
 
 Use this when the user wants an agent that builds dashboards from a chat request: a layout of charts, tables, metrics, and filters that loads fresh data every time it opens. The agent builds a dashboard once. The user then reopens, filters, and refreshes it without another model call.
 
-Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev/server` (`OpenUIClient`, `defineDashboard`, `openui.artifacts`), and the browser APIs are in `@openuidev/react-ui/cloud` (`OpenUICloudProvider`, `LiveArtifactRenderer`, `useArtifactList`). Check that the installed versions export them before writing code. Tool rounds, `{ stream: true }`, `maxToolRounds` and `reasoningEffort` need `@openuidev/server` 0.5.2 or later, and `dashboards.tools()` the release after 0.6.0; the build steps in the renderer need `@openuidev/react-ui` 0.19.0 or later.
+Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev/server` (`OpenUIClient`, `defineDashboard`, `openui.artifacts`), and the browser APIs are in `@openuidev/react-ui/cloud` (`OpenUICloudProvider`, `LiveArtifactRenderer`, `useArtifactList`). Check that the installed versions export them before writing code. Tool rounds, `{ stream: true }`, `maxToolRounds` and `reasoningEffort` need `@openuidev/server` 0.5.2 or later. Use 0.9.0 or later for `dashboards.tools()`: it shipped in 0.6.1, but calls without `stream` wait for the build only from 0.9.0 (earlier, they return "Started…" while the dashboard is still empty). The build steps in the renderer need `@openuidev/react-ui` 0.19.0 or later.
 
 ## How it fits together
 
@@ -97,7 +97,7 @@ type Context = { userId: string; accountId: string };
 
 export const dataTools: Record<string, DataTool<Context>> = {
   get_orders_by_day: {
-    description: "Order count and revenue per day, newest last. Revenue is in USD cents.",
+    description: "Order count and revenue per day, filterable by status (paid, refunded or all). Newest last; revenue is in USD cents.",
     parameters: z.toJSONSchema(ordersByDay),
     output: {
       days: [
@@ -113,6 +113,7 @@ export const dataTools: Record<string, DataTool<Context>> = {
 };
 ```
 
+- Name what the tool returns and its filters in the first sentence of `description`. The agent's `create_dashboard` lists only that sentence, so a filter named later looks unavailable to it.
 - `output` is an example the model reads to plan its queries and bind components to fields. Match the real shape exactly.
 - Tools are called during the build with the creator's `context`, without asking the user, and their results go to the model provider: keep them read-only, return small results or accept a limit parameter, and answer within 60 s. A slower call is cut off.
 - Read arguments leniently: an unpicked filter arrives as `""` or `null`. Treat it as unset, and clamp limits instead of rejecting them.
@@ -205,6 +206,8 @@ export const maxDuration = 300;
 `dashboards.tools()` returns `create_dashboard`, `edit_dashboard`, and `get_dashboard`, with descriptions tuned for the model. Build them per request with the signed-in user. With the Vercel AI SDK, pass `stream: true` and the request's signal, and add them to the agent's tools:
 
 ```ts title="app/api/chat/route.ts"
+import { convertToModelMessages, stepCountIs, streamText } from "ai";
+
 const tools = await dashboards.tools(
   { userId: session.user.id, groupIds: session.user.teamIds },
   { stream: true, signal: request.signal },
@@ -215,6 +218,7 @@ const result = streamText({
   system,
   messages: await convertToModelMessages(messages),
   tools: { ...tools, ...appTools },
+  stopWhen: stepCountIs(5), // without it, the model never replies after the tool call
 });
 ```
 
@@ -227,13 +231,13 @@ The model reads the last one, which also says whether the build failed. `signal`
 Frameworks that can't stream tool output take the tools without `stream`. The call resolves with the last response, once the dashboard is saved or failed, so it also says whether the build failed. For each tool `t`:
 - **LangChain or LangGraph:** `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`.
 - **Mastra:** `createTool({ id: t.name, description: t.description, inputSchema: t.inputSchema, execute: t.execute })`.
-- **OpenAI SDK:** declare `{ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }`. Answer each call with `{ role: "tool", tool_call_id, content: await tools[name].execute(JSON.parse(args)) }`.
+- **OpenAI SDK:** declare `{ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }`. Answer each call with `{ role: "tool", tool_call_id, content: await tools[name].execute(JSON.parse(args)).catch((e) => e.message) }`. The `.catch` hands a thrown error to the model; without it, the error ends the chat request.
 
 What `execute` returns:
 - **create and edit:** OpenUI Cloud's response, followed by a one-line reply reminder for the model. The renderer reads the response and ignores the reminder.
 - **get:** the dashboard's `name`, `content`, and `isEditable` as JSON, read as the user. A dashboard they can't open throws `OpenUIApiError` with status 404.
 
-Failures throw OpenUI Cloud's `OpenUIApiError` as is.
+A failed build returns its "Couldn't…" message. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
 
 Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
 
@@ -370,7 +374,7 @@ The model writes both from the prompt. Ask for them in the `create_dashboard` pr
 - **Give the agent `get_dashboard` from `dashboards.tools()`, never `openui.artifacts`.** The model picks the id, so its reads must run as the signed-in user. `openui.artifacts` without a `userId` reads any dashboard in the org.
 - **A dashboard always has a user.** `create`, `edit`, `get`, and the interpreter refuse a context without `userId`. OpenUI Cloud answers a dashboard request from the API key alone with 400 `needs_user`.
 - **Treat the `create` and `edit` response as opaque.** Return it unchanged as the tool result, and pass it unchanged to `LiveArtifactRenderer`. Don't parse it or build it by hand.
-- **One edit at a time.** While a dashboard is being created or edited, `edit` throws `OpenUIApiError` with status 409; it isn't queued. The tool throws it, and the framework hands its message to the model, which can ask the user to try again.
+- **One edit at a time.** While a dashboard is being created or edited, `edit` throws `OpenUIApiError` with status 409; it isn't queued. The tool throws it. The AI SDK, LangChain and Mastra hand its message to the model; with the OpenAI SDK there's no framework, so catch it yourself. The model can then ask the user to try again.
 - **Use one library on both sides.** The spec passed to `defineDashboard` and the `library` passed to the renderer must come from the same library and version. Regenerate the spec after changing the library.
 - **Keep `THESYS_API_KEY` on the server.** The browser uses only the frontend token. The user creates the key (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
 - **Keep numbers out of prompts.** Dashboards load data through tools; numbers in a prompt go stale.
