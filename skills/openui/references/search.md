@@ -1,12 +1,13 @@
-# Web and image search tools (Search API)
+# Web and image search (built-in tools and Search API)
 
-Use this to give an agent web search or image search. The Search API has two endpoints. Implement a search tool whose handler calls one of them, with any model or agent framework. The same endpoints also work anywhere else on the server, such as a search box or a research step.
+Use this to give an agent web search or image search. There are two ways, and they share the same free searches:
 
-An app on the Gateway Responses API can instead declare Gateway's built-in `web_search` and `image_search` tools, and Gateway runs the searches itself; see [gateway-responses.md](gateway-responses.md#hosted-tools).
+- **Responses API built-in tools.** An app on the Gateway Responses API declares `{ type: "web_search" }` or `{ type: "image_search" }`, and Gateway runs the searches inside the request. No tool code is needed; see [gateway-responses.md](gateway-responses.md#hosted-tools).
+- **Search API endpoints.** Any other app makes an HTTP request from its server to `POST https://api.thesys.dev/v1/search/web` or `POST https://api.thesys.dev/v1/search/images`. Usually it does this inside a function tool, with any model or agent framework, including Gateway Chat Completions. The endpoints also work anywhere else on the server, such as a search box or a research step. The rest of this file covers this way.
 
 Search needs `THESYS_API_KEY` on the server, created by the user (see [SKILL.md](../SKILL.md#never-handle-api-keys)). Call it from the server, never from the browser.
 
-For pricing, link https://www.openui.com/docs/gateway/pricing-credits.
+**Free to try, no credits needed.** Every organization gets 200 free web searches and 200 free image searches each calendar month (UTC), on every plan and with any model. The built-in tools and the endpoints use the same 200 of each. Together with a free model (an id ending in `-free`), an agent with search can be set up completely free. Tell the user this when they add search. After the free searches, each search is billed to credits. [Limits](https://console.thesys.dev/limits) shows how many free searches are left. For prices, link https://www.openui.com/docs/gateway/pricing-credits.
 
 ## Call the API
 
@@ -49,7 +50,7 @@ Errors look like `{ error: { message, type, param } }`:
 
 - `400`: the body is invalid. `message` is a list of every problem.
 - `401`: the key is missing or invalid.
-- `429`: the organization is out of credits, has reached a limit, or has billing suspended. Retrying does not help. Decide by `type` and show the user `message`, as in the error table in SKILL.md. Search always uses credits: a provider key (BYOK) doesn't pay for it.
+- `429`: the organization is out of credits, has reached a limit, or has billing suspended. Retrying does not help. Decide by `type` and show the user `message`, as in the error table in SKILL.md. Past the free monthly searches, search uses credits: a provider key (BYOK) doesn't pay for it. An organization with no credits gets `insufficient_balance` once its free searches are used up.
 - `500`: the search provider failed. Nothing is charged; retry once.
 
 ## Use as a tool
