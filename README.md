@@ -10,6 +10,7 @@ npx skills add thesysdev/skills
 
 Once installed, try prompts such as:
 
+- "Set up OpenUI." The skill asks whether to build a new app or move your existing one onto OpenUI Gateway.
 - "Build a generative UI agent that answers questions about our sales data."
 - "Start a new OpenUI app with the shadcn design system."
 - "Add generative UI to my assistant-ui chat."
@@ -24,8 +25,10 @@ Once installed, try prompts such as:
 | File | Covers |
 | --- | --- |
 | [`SKILL.md`](skills/openui/SKILL.md) | What OpenUI is, which reference to read for each job, the rules every task follows, and the package map |
-| [`new-app.md`](skills/openui/references/new-app.md) | Scaffolding with `npx @openuidev/cli@latest create`, the API key handoff, the default scaffold, customizing, and verifying |
+| [`quickstart.md`](skills/openui/references/quickstart.md) | The setup conversation: where the user is, new or existing app, the API key before any code, one test message, and the free-model card |
+| [`new-app.md`](skills/openui/references/new-app.md) | Scaffolding with `npx @openuidev/cli@latest create`, the API key before building, the default scaffold, customizing, and verifying with one message |
 | [`existing-app.md`](skills/openui/references/existing-app.md) | Adding a component library, pointing the backend at Gateway, and rendering in assistant-ui, CopilotKit, or a custom chat |
+| [`models-and-credits.md`](skills/openui/references/models-and-credits.md) | Where the model id lives, moving off a free model (credits, another model, or BYOK), and out-of-credits errors |
 | [`gateway.md`](skills/openui/references/gateway.md) | Gateway with Chat Completions: client setup, BYOK, the system prompt, conversation storage, tools, and security |
 | [`gateway-responses.md`](skills/openui/references/gateway-responses.md) | Apps that already use the Responses API: history models and hosted tools |
 | [`direct-provider.md`](skills/openui/references/direct-provider.md) | Apps that call their own model provider directly: provider client, full prompt, app-owned storage |

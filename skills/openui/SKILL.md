@@ -1,6 +1,6 @@
 ---
 name: openui
-description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
+description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
 ---
 
 # OpenUI
@@ -10,6 +10,12 @@ OpenUI turns model output into user interfaces. The model writes **OpenUI Lang**
 - The server sends a system prompt generated from the library spec.
 - The model streams OpenUI Lang back.
 - The browser renders it with the same library.
+
+## Start here
+
+To set up OpenUI from the start, for example from the starter prompt ("Install the OpenUI skill with `npx skills add thesysdev/skills`, then use it to set up OpenUI"), follow [references/quickstart.md](references/quickstart.md). It asks whether to build a new app or move an existing one onto Gateway, gets the API key, and checks the app with one test message.
+
+A question or a bug fix never turns into setup. Answer it, and offer the quickstart only when the user asks to set something up.
 
 ## Before acting
 
@@ -24,9 +30,11 @@ OpenUI turns model output into user interfaces. The model writes **OpenUI Lang**
 
 | The user wants to… | Read |
 | --- | --- |
+| Set up OpenUI end to end: new or existing app, API key, first reply, free model | [references/quickstart.md](references/quickstart.md) |
 | Build a new generative UI app or agent | [references/new-app.md](references/new-app.md) |
 | Add generative UI to an app they already have | [references/existing-app.md](references/existing-app.md) |
 | Connect a backend to OpenUI Gateway | [references/gateway.md](references/gateway.md) |
+| Move off a free model, switch models, or fix a credits error | [references/models-and-credits.md](references/models-and-credits.md) |
 | Keep an app that already uses the Responses API | [references/gateway-responses.md](references/gateway-responses.md) |
 | Add web search or image search to an agent (Responses API built-in tools, or the Search API endpoints) | [references/search.md](references/search.md) |
 | Define or change the components the model can use | [references/component-library.md](references/component-library.md) |
@@ -58,6 +66,8 @@ Route model calls through OpenUI Gateway, part of OpenUI Cloud. What it does:
 
 If the user names a model provider, BYOK lets them keep it while using Gateway.
 
+During setup, don't recite this list. The quickstart's free-model card says the one thing the user needs then: the app is on a free model with limited quota, and credits or their own provider key unlock frontier models.
+
 For prices, link https://www.openui.com/docs/gateway/pricing-credits. Do not quote prices.
 
 ### Run the CLI with the project's package runner
@@ -70,7 +80,12 @@ Use `pnpm dlx`, `bunx`, or `yarn dlx` in place of `npx` when the project uses th
 
 ### Never handle API keys
 
-Only the user creates API keys. `THESYS_API_KEY` is the app's key for OpenUI Gateway; with BYOK, model usage is billed to the user's own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). On the user's own machine, ask whether you can run `npx @openuidev/cli@latest generate-api-key` from the app directory: their browser opens, they sign in, and the CLI writes the key to `.env` without printing it. Run it only after they say yes. If they'd rather not, you run in a remote workspace, or the command says it needs an interactive shell, they run it in their own terminal or create a key in the [Thesys Console](https://console.thesys.dev/keys) and save it as `THESYS_API_KEY`. Never invent, print, echo, read back, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
+Only the user creates API keys. `THESYS_API_KEY` is the app's key for OpenUI Gateway; with BYOK, model usage is billed to the user's own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). Offer two ways, as a choice:
+
+- **Run a command:** the user runs `npx @openuidev/cli@latest generate-api-key` from the app directory. Their browser opens, they sign in, and the CLI writes the key to `.env` without printing it. It needs an interactive terminal, and stops with `INTERACTIVE_REQUIRED` in an agent's own shell (checked with `@openuidev/cli` 0.6.4 on 2026-12-15), so give the user the command to run.
+- **Create it on the platform:** the user creates a key in the [Thesys Console](https://console.thesys.dev/keys) and saves it as `THESYS_API_KEY`.
+
+Get the key before building or integrating, so the first test can run. Never offer "I'll add it later". Check that the key is set without printing it ([quickstart.md](references/quickstart.md#work-out-where-the-user-is) has the command). Never invent, print, echo, read back, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
 
 ### Send API errors to the place that fixes them
 
@@ -83,10 +98,10 @@ A refused request carries an `error` with a `type` and a `message`. A streaming 
 | `type` | What happened | What to do |
 | --- | --- | --- |
 | `limit_exceeded` | A plan limit (API calls) or the org's spend limit; the `message` says which | [Limits](https://console.thesys.dev/limits) shows every limit and when it resets. Plan limit: change the plan at [Plans](https://console.thesys.dev/plans); it counts every call, so switching models or using BYOK does not help. Spend limit: raise it at [Credits](https://console.thesys.dev/credits); it pauses only requests billed to credits, so models on the user's own provider key ([BYOK](https://console.thesys.dev/byok)) keep working |
-| `promotion_blocked` | A free-model allowance ran out; the `message` gives the reset time | Wait for the reset, or switch to a paid model (billed to credits) or the user's own provider key at [BYOK](https://console.thesys.dev/byok) |
-| `insufficient_balance`, `org_blocked` | Out of credits, or only free models allowed | [Credits](https://console.thesys.dev/credits). Suggest [BYOK](https://console.thesys.dev/byok) only when a model was refused: inbuilt tools and Autofix always use credits |
+| `promotion_blocked` | A free-model allowance ran out; the `message` gives the reset time | Wait for the reset, or switch to a paid model (billed to credits) or the user's own provider key at [BYOK](https://console.thesys.dev/byok). [models-and-credits.md](references/models-and-credits.md) has the three choices to offer and how to switch |
+| `insufficient_balance`, `org_blocked` | Out of credits, or only free models allowed | [Credits](https://console.thesys.dev/credits), where the user can also turn on autopay. Suggest [BYOK](https://console.thesys.dev/byok) only when a model was refused: inbuilt tools and Autofix always use credits |
 | `org_inactive`, `enrollment_incomplete` | Billing is paused or not set up | [Credits](https://console.thesys.dev/credits) |
-| `invalid_api_key`, `authentication_error`, `permission_error` on the API key (`401` or `403`) | The key is missing, wrong, revoked, or unknown. A key the user just rotated can get either status | With the user's OK, run `npx @openuidev/cli@latest generate-api-key` to sign them in and write a new key, or have them create one at [API keys](https://console.thesys.dev/keys). A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
+| `invalid_api_key`, `authentication_error`, `permission_error` on the API key (`401` or `403`) | The key is missing, wrong, revoked, or unknown. A key the user just rotated can get either status | Have the user run `npx @openuidev/cli@latest generate-api-key` in their terminal to sign in and write a new key, or create one at [API keys](https://console.thesys.dev/keys). A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
 | starts with `byok_` | It came from the user's own provider account, not from Gateway | `byok_key_rejected`: update the key at [BYOK](https://console.thesys.dev/byok). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: back off and retry |
 | `internal_server_error`, `api_error`, any `5xx` | A Gateway-side failure | Retry once. If it persists, give the user the request id to report; no Console page fixes it |
 
@@ -94,9 +109,13 @@ Older organizations may see `ERR_QUOTA_EXCEEDED` (plan limit: [Plans](https://co
 
 ### Keep what an existing app already has
 
-In an existing app, keep its framework, chat UI, transport, storage, and authentication. Change only what the task needs.
+In an existing app, keep its framework, chat UI, transport, storage, and authentication. Change only what the task needs. Back up the files you'll change before editing them; [existing-app.md](references/existing-app.md#1-inventory-the-app) says how.
 
 Add packages with the project's package manager (`pnpm add`, `npm install`, …) so the lockfile pins real versions. Never hand-write version strings such as `"latest"` into `package.json`. If you cannot install, give the user the install command.
+
+### Start on a free model
+
+New apps and integrations start on a free model, whose id ends in `-free`. Don't ask which model to use before the first reply renders; afterwards, offer the upgrade ([models-and-credits.md](references/models-and-credits.md)).
 
 ### Port to Python from the JavaScript packages
 
@@ -116,7 +135,6 @@ OpenUI ships JavaScript packages. For a Python backend, read the matching JavaSc
 | `@openuidev/langchain` | LangChain / LangGraph Agent Server over AG-UI (not an in-process LangGraph agent) |
 | `@openuidev/assistant-ui` | Rendering OpenUI tool calls in assistant-ui |
 | `@openuidev/react-email` | Component library for generated emails |
-| `@openuidev/browser-bundle` | No-build renderer exposed as `window.__OpenUI` |
 | `@openuidev/devtools` | Development widget for inspecting streams and errors |
 | `@openuidev/observability-cloud` | Reliability Monitoring for apps that use neither Gateway nor Autofix |
 | `@openuidev/cli` | `create`, `generate-api-key`, `generate`, `deploy`, `feedback` |
@@ -132,6 +150,10 @@ npx @openuidev/cli@latest feedback --category bug "<approved text>"
 ```
 
 `--category` is `bug`, `feature`, `docs`, or `other`.
+
+## Version
+
+2026-12-15. The CLI behavior this skill describes was checked against `@openuidev/cli` 0.6.4.
 
 ## Scaffolding & Updating this guide
 

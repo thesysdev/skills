@@ -23,7 +23,7 @@ When the user has no app yet, scaffold the dashboards example:
 npx @openuidev/cli@latest create --example assistant-ui-dashboards
 ```
 
-It builds a chat app whose agent creates dashboards about npm packages and GitHub repositories. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-have-the-user-add-the-api-key), then replace the example's data tools, `preamble`, and agent system prompt with the user's domain.
+It builds a chat app whose agent creates dashboards about npm packages and GitHub repositories. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-get-the-api-key-before-building), then replace the example's data tools, `preamble`, and agent system prompt with the user's domain.
 
 ## Add dashboards to an existing app
 

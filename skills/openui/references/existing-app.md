@@ -1,6 +1,6 @@
 # Add generative UI to an existing app
 
-Use this when the user has an app and wants its model responses to render as UI. Three pieces change: a component library, the backend's model call, and the chat UI's assistant message. Everything else stays.
+Use this when the user has an app and wants its model responses to render as UI. Three pieces change: a component library, the backend's model call, and the chat UI's assistant message. Everything else stays. What to ask and when is in [quickstart.md](quickstart.md); this file has the build steps.
 
 ## 1. Inventory the app
 
@@ -12,10 +12,18 @@ Before editing, find:
 - how messages are stored, and how users are authenticated;
 - whether the app already generates UI (its own prompt and renderer, or an OpenUI setup that calls its provider directly).
 
-Then settle what the user wants:
+Run the app's tests if it has them, so you know what passed before you changed anything.
+
+Then give a two-line summary of what you found and ask one confirm: the same assistant with its replies rendered as live UI, the same tools and storage, a backup first, and a free model for the first test ([quickstart.md](quickstart.md#2-what-to-build-new-app-or-one-confirm-existing-app) has the wording). Don't ask about the domain or which model to use: the app already has both, and it starts on a free model.
+
+Settle the rest from the request and the code:
 - **Replace or run beside.** Decide whether Gateway replaces the current model path or runs beside it. Ask only when the request leaves this open and it matters. Never silently delete a working backend.
 - **UI generation.** An app that already generates its own UI keeps its prompt and validation unless the user asks to switch to OpenUI.
 - **Stored history.** Moving code to Gateway does not move stored history. Treat any data migration as a separate task; see [gateway.md](gateway.md#conversations-api).
+
+Before editing:
+- **Get the API key.** The app needs `THESYS_API_KEY` before you change any code, so the first test can run as soon as the integration is in. Offer the two ways in [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code), and never offer "I'll add it later".
+- **Back up the files you'll change.** If the app is in git with no uncommitted changes, git is the backup: say which commit you started from. Otherwise save them first, for example `tar czf backup-pre-openui.tar.gz <the files>`, and tell the user where the backup is.
 
 ## 2. Define the component library
 
@@ -48,10 +56,10 @@ Regenerate the spec whenever the library changes, for example from a `prebuild` 
 ## 3. Point the backend at Gateway
 
 - **The app already uses Gateway at `https://api.thesys.dev/v1/embed`:** change the base URL to `https://api.thesys.dev/v1`. `/v1/embed` is deprecated. Requests and responses are the same, so nothing else changes.
-- **The app calls a model with the OpenAI client:** keep it and change three things: the key, the base URL, and the model id.
+- **The app calls a model with the OpenAI client:** keep it and change three things: the key, the base URL, and the model id. The model id comes from `OPENUI_MODEL` (below).
 - **The app uses another client** (Anthropic SDK, LangChain, Vercel AI SDK with another provider): switch the model call to the OpenAI client, or to the framework's OpenAI-compatible model with a custom base URL:
   - LangChain: `new ChatOpenAI({ model, apiKey, configuration: { baseURL } })`.
-  - Vercel AI SDK: `createOpenAI({ apiKey, baseURL }).chat("openai/gpt-6.2-sol")`. Use `.chat(...)`: calling the provider directly uses the Responses API.
+  - Vercel AI SDK: `createOpenAI({ apiKey, baseURL }).chat(process.env.OPENUI_MODEL!)`. Use `.chat(...)`: calling the provider directly uses the Responses API.
 - **The app has no backend route:** write one with the OpenAI client in the app's framework.
 
 ```ts
@@ -66,7 +74,7 @@ const gateway = new OpenAI({
 });
 
 const completion = await gateway.chat.completions.create({
-  model: "openai/gpt-6.2-sol",
+  model: process.env.OPENUI_MODEL!,
   messages: [
     {
       role: "system",
@@ -83,6 +91,7 @@ const completion = await gateway.chat.completions.create({
 });
 ```
 
+- **The model id lives in `OPENUI_MODEL`.** Add `OPENUI_MODEL=google/gemini-4-hydrogen-free` to `.env` and to `.env.example`, so the first test runs on a free model and switching later is a one-line change ([models-and-credits.md](models-and-credits.md)). Note the model the app used before: the free-model card offers it back.
 - Model ids are `{provider}/{model}`: `gpt-6.2-sol` becomes `openai/gpt-6.2-sol`. An env var holding a bare id needs the prefix too.
 - If the app already has a system prompt, pass it as `instructions` (`appPrompt` above). Remove lines that ask for Markdown or plain-prose answers; they conflict with OpenUI Lang.
 - Keep the existing message history, streaming, and tool loop. If the route did not stream, make it stream, so the UI builds up as it arrives.
@@ -90,7 +99,7 @@ const completion = await gateway.chat.completions.create({
 - If the app is an OpenUI app that calls its provider directly, replace its full prompt (`library.prompt()`, or `generateSystemPrompt` without `cloud`) with the `cloud: true` prompt, and remove any home-grown parse-and-retry correction loop. Send exactly one OpenUI prompt per request.
 - Once the Gateway path passes its checks, remove `OPENAI_API_KEY` and other provider keys the app no longer uses from `.env.example`.
 
-The user adds `THESYS_API_KEY` to the app's environment; see "Never handle API keys" in [SKILL.md](../SKILL.md#never-handle-api-keys). [gateway.md](gateway.md) covers models, BYOK, history, tools, and security.
+The key is already in the app's environment from step 1; see "Never handle API keys" in [SKILL.md](../SKILL.md#never-handle-api-keys). [gateway.md](gateway.md) covers models, BYOK, history, tools, and security.
 
 If the user explicitly declines Gateway for inference, follow [autofix.md](autofix.md) instead of this step. If they explicitly ask for self-hosting, no external service, or owning the model infrastructure, or the app needs something Gateway can't do, follow [direct-provider.md](direct-provider.md).
 
@@ -233,11 +242,16 @@ In Next.js App Router, put `"use client"` at the top of any file that renders `R
 
 ## 6. Verify
 
-1. Run the project's typecheck and build.
-2. Send a message and confirm the UI builds up while it streams.
-3. Click a button and submit a form in the generated UI; confirm each sends a new turn with the form values.
-4. Reload a thread and confirm earlier responses still render.
-5. Confirm `THESYS_API_KEY` appears in no client file.
+1. Run the project's typecheck and its tests.
+2. Start the app, open it in a preview pane if there is one, and send one message that uses the app's main tool. It works when the reply streams in, builds up the UI live and finishes with no console errors. Tell the user what you sent and what came back.
+
+That one message is the check. Then say in one short list what changed and what stayed the same, where the backup is, and that the app is on a free model ([quickstart.md](quickstart.md#7-the-free-model-card)). If the user's own dev server is still running the old code, ask them to restart it.
+
+Offer these fuller checks, but run them only if the user asks:
+
+- Click a button and submit a form in the generated UI; confirm each sends a new turn with the form values.
+- Reload a thread and confirm earlier responses still render.
+- Run the build, and confirm `THESYS_API_KEY` appears in no client file.
 
 ## Sources
 
