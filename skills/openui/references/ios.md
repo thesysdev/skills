@@ -438,7 +438,7 @@ const gateway = new OpenAI({ apiKey: process.env.THESYS_API_KEY, baseURL: "https
 export async function POST(req: Request) {
   const { messages } = await req.json();   // prior turns: assistant turns as their OpenUI Lang, presses as user turns
   const stream = await gateway.chat.completions.create({
-    model: "openai/gpt-5",
+    model: "openai/gpt-6.2-sol",
     stream: true,
     messages: [{ role: "system", content: systemPrompt }, ...messages],
   });
