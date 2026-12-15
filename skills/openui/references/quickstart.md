@@ -27,11 +27,20 @@ Keep `command`: some agents' shells wrap `grep`, and the wrapper fails when one 
 
 The skill can't read the credit balance, so it can't warn about low credits before a request fails.
 
+## How to ask
+
+Each choice below is a question the user answers, not information to read. Ask it, then stop until they answer.
+
+- **Use your question tool** when you have one (`AskUserQuestion` in Claude Code), so the user clicks an option. The bold text is the option's label, the rest is its description, and the recommended option goes first. The tool adds its own free-text answer, so leave out "Something else".
+- **Without one,** write the question and its lettered options, and end your message there.
+- **Give an option's steps only after the user picks it.** Commands and links for every option at once leave nothing to answer.
+- **One question at a time.** Skip a question the request already answers.
+
 ## Steps
 
 ### 1. New or existing app
 
-Ask one question. First look for apps the user might mean: the folder you started in, and folders under it with a `package.json`, up to two levels deep. Don't search the rest of the machine. Offer up to two of them by name and path:
+First look for apps the user might mean: the folder you started in, and folders under it with a `package.json`, up to two levels deep. Don't search the rest of the machine. Then ask, offering up to two of them by name and path:
 
 > Should I start a new OpenUI app, or add OpenUI to an app you already have?
 >
@@ -39,11 +48,9 @@ Ask one question. First look for apps the user might mean: the folder you starte
 > - **B. Existing: Tempo** (`~/code/tempo`): integrate into it, keeping its framework, chat UI and auth.
 > - **C. Something else:** type a folder path.
 
-Skip this question when the request already says which.
-
 ### 2. What to build (new app) or one confirm (existing app)
 
-**New app.** Ask the kind of agent, unless the request says it:
+**New app.** Ask the kind of agent:
 
 > What do you want to build with generative UI? OpenUI renders the model's replies as live components.
 >
@@ -69,17 +76,21 @@ Run `create` as [new-app.md](new-app.md#1-choose-the-starting-point) says. Write
 
 ### 4. API key, before any build or integration code
 
-Say in one line why it's needed now, then ask:
+Say in one line why it's needed now, then ask how the user wants to create it. Don't show the command or the link yet:
 
-> I scaffolded `workout-planner`. Before I build the workout parts, it needs a Thesys API key in `.env`, so I can test it with a real message as soon as it's built. There are two ways to get one:
+> I scaffolded `workout-planner`. Before I build the workout parts, it needs a Thesys API key in `.env`, so I can test it with a real message as soon as it's built.
 >
-> - **A. Run a command** (recommended): it signs you in through your browser and saves `THESYS_API_KEY` to `.env`.
-> - **B. Create it on the platform:** create a key at https://console.thesys.dev/keys/create, and I'll open `.env` so you can paste it in.
+> How do you want to create the key?
+>
+> - **A. Run a command** (recommended): it signs you in through your browser and saves the key to `.env` for you.
+> - **B. Create it on the platform:** you create the key in the Thesys Console and paste it into `.env`.
 
-- **A.** `generate-api-key` needs an interactive terminal, so the user runs it, not you (see [SKILL.md](../SKILL.md#never-handle-api-keys)). Give it in its own `bash` block, run from the app folder. In Claude Code's desktop app, the block has a Run button that runs it in their Terminal panel. When they say it's done, or the terminal shows `THESYS_API_KEY written to .env`, check the key with the command above.
+When they answer, give them only the one they picked:
+
+- **A.** `generate-api-key` needs an interactive terminal, so the user runs it, not you (see [SKILL.md](../SKILL.md#never-handle-api-keys)). Give them the command in its own `bash` block, run from the app folder, and ask them to tell you when it's done. In Claude Code's desktop app, the block has a Run button that runs it in their Terminal panel. When they say it's done, or the terminal shows `THESYS_API_KEY written to .env`, check the key with the command above.
 - **B.** Link https://console.thesys.dev/keys/create, open `.env` in their editor if you can, and ask them to tell you when the key is saved. Then check it.
 
-Wait for the key. Don't build while you wait, and never offer "I'll add it later": with no key, nothing can be tested. In a remote or cloud workspace, the key must be in that workspace's environment; signing in on the user's laptop doesn't put it there.
+End your message there and wait for the key. Don't build while you wait, and never offer "I'll add it later": with no key, nothing can be tested. In a remote or cloud workspace, the key must be in that workspace's environment; signing in on the user's laptop doesn't put it there.
 
 ### 5. Build or integrate
 
@@ -106,7 +117,7 @@ Setup is done here. Offer a preview deploy ([deploy.md](deploy.md)), but don't r
 
 ## Rules for this conversation
 
-- Ask one question per turn, as lettered options with the recommended one marked. Skip any question the request already answers.
+- Every choice is a real question, asked as [How to ask](#how-to-ask) says.
 - Don't ask which model to use before the first reply renders. New apps and integrations start on a free model.
 - Never offer "I'll add the key later", and never build while waiting for the key.
 - Back up an existing app's files before editing them.
@@ -121,7 +132,9 @@ Claude: [installs the skill, finds no app in the folder]
 Claude: What do you want to build with generative UI?                                → D. Domain-specific agent
 Claude: Which domain should the agent focus on?                                      → Workout planner
 Claude: [runs create --name workout-planner]
-        Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A
+        Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A. Run a command
+Claude: Run this in your terminal, then tell me when it's done:
+        cd workout-planner && npx @openuidev/cli@latest generate-api-key
 User:   [runs generate-api-key in their terminal] Done.
 Claude: [checks: THESYS_API_KEY is set] Building the workout parts now.
         [writes the instructions, two tools and three starters; typecheck and lint pass]

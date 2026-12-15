@@ -19,16 +19,16 @@ Model ids are `{provider}/{model}`, and free ones end in `-free`. The full list 
 ## Free limit hit: `promotion_blocked`
 
 1. Show Gateway's `message` as it is. It says which free-model allowance ran out and when it resets.
-2. Offer three ways on, with one recommended:
+2. Ask how the user wants to keep going, with one option recommended, and wait for the answer ([how to ask](quickstart.md#how-to-ask)):
 
-   > The app is on a free model, Gemini 4 Hydrogen, and its limited quota ran out. Gateway's message says when it resets. To keep going now, you can:
+   > The app is on a free model, Gemini 4 Hydrogen, and its limited quota ran out. Gateway's message says when it resets. How do you want to keep going?
    >
    > - **A. Upgrade to Sonnet 5.5:** add credits, and I'll switch the model.
    > - **B. Pick your own model:** choose from the OpenUI model list.
    > - **C. Bring your own key:** use your OpenAI, Anthropic or Google key.
 
    Recommend A for a new app. Recommend C, and list it first, when the app called OpenAI, Anthropic or Google before it moved to Gateway. Waiting for the reset is also fine; say when, from the message.
-3. Then follow the answer.
+3. Then follow the answer. Give its link only once they've picked it.
 
 ### A. Credits
 

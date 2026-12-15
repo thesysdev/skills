@@ -22,7 +22,7 @@ Settle the rest from the request and the code:
 - **Stored history.** Moving code to Gateway does not move stored history. Treat any data migration as a separate task; see [gateway.md](gateway.md#conversations-api).
 
 Before editing:
-- **Get the API key.** The app needs `THESYS_API_KEY` before you change any code, so the first test can run as soon as the integration is in. Offer the two ways in [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code), and never offer "I'll add it later".
+- **Get the API key.** The app needs `THESYS_API_KEY` before you change any code, so the first test can run as soon as the integration is in. Ask which of the two ways the user wants, as in [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code), and never offer "I'll add it later".
 - **Back up the files you'll change.** If the app is in git with no uncommitted changes, git is the backup: say which commit you started from. Otherwise save them first, for example `tar czf backup-pre-openui.tar.gz <the files>`, and tell the user where the backup is.
 
 ## 2. Define the component library

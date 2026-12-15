@@ -41,7 +41,7 @@ Do this right after `create`, before writing any domain code, so the app can be 
 - A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [Add a provider key page](https://console.thesys.dev/byok/add), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 - A user who wants no Thesys account can call their provider directly: follow [direct-provider.md](direct-provider.md). The app then has no streaming error correction, free models, or hosted history.
 
-Offer two ways, as a choice ([quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code) has the wording):
+Ask the user which of two ways they want, and wait for the answer ([quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code) has the question). Then give only the one they picked:
 
 - **A. Run a command.** The user runs this from the app folder; their browser opens so they can sign in:
 

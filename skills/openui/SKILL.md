@@ -80,7 +80,7 @@ Use `pnpm dlx`, `bunx`, or `yarn dlx` in place of `npx` when the project uses th
 
 ### Never handle API keys
 
-Only the user creates API keys. `THESYS_API_KEY` is the app's key for OpenUI Gateway; with BYOK, model usage is billed to the user's own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). Offer two ways, as a choice:
+Only the user creates API keys. `THESYS_API_KEY` is the app's key for OpenUI Gateway; with BYOK, model usage is billed to the user's own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). Ask which of two ways the user wants, wait for the answer ([how to ask](references/quickstart.md#how-to-ask)), then give only the one they picked:
 
 - **Run a command:** the user runs `npx @openuidev/cli@latest generate-api-key` from the app directory. Their browser opens, they sign in, and the CLI writes the key to `.env` without printing it. It needs an interactive terminal, and stops with `INTERACTIVE_REQUIRED` in an agent's own shell (checked with `@openuidev/cli` 0.6.4 on 2026-12-15), so give the user the command to run.
 - **Create it on the platform:** the user creates a key at https://console.thesys.dev/keys/create and saves it as `THESYS_API_KEY`.
