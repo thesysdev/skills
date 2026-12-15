@@ -89,7 +89,7 @@ Get the key before building or integrating, so the first test can run. Never off
 
 ### Link the user straight to the task
 
-When the user has to do something in the Thesys Console, give them the page for that one task. Each opens without the console's menus, shows anything else the organization still needs, such as a missing Gateway API key or a reached spend limit, and ends by sending the user back to you. Ask them to tell you when it's done. Never walk them through the console's menus.
+When the user has to do something in the Thesys Console, give them the page for that one task. Each opens that task in a window over the console, shows anything else the organization still needs, such as a missing Gateway API key or a reached spend limit, and ends by sending the user back to you. Ask them to tell you when it's done. Never walk them through the console's menus.
 
 | The user needs to… | Link |
 | --- | --- |
