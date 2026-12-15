@@ -38,13 +38,13 @@ When a coding agent runs `create`, it never prompts (checked with `@openuidev/cl
 
 Do this right after `create`, before writing any domain code, so the app can be tested the moment it's built. The app needs `THESYS_API_KEY` in its `.env`. It is the key for OpenUI Gateway, which serves the app's models and stores its chat history. Signing up and the default model are free.
 
-- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [Add a provider key page](https://console.thesys.dev/byok/add), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
+- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [Add a provider key page](https://console.thesys.dev/byok/add?from=agent), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 - A user who wants no Thesys account can call their provider directly: follow [direct-provider.md](direct-provider.md). The app then has no streaming error correction, free models, or hosted history.
 
 Ask the user which of two ways they want, and wait for the answer. [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code) has the question, and what to do for each answer:
 
 - **A. Use CLI command.** You run `npx @openuidev/cli@latest generate-api-key` from the app folder, in the background, and they approve the sign-in. If the command can't open a browser, they run it themselves.
-- **B. Create it in the console.** They create a key at https://console.thesys.dev/keys/create and paste it into `.env`.
+- **B. Create it in the console.** They create a key at https://console.thesys.dev/keys/create?from=agent and paste it into `.env`.
 
 Then check the key without printing it:
 

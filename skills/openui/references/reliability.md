@@ -25,7 +25,7 @@ In code, `<Renderer onError={(errors) => …} />` receives the same errors, and 
   Observability.init({ apiKey: process.env.NEXT_PUBLIC_OPENUI_CLIENT_KEY! });
   ```
 
-  The SDK uses a **client key**, created at https://console.thesys.dev/keys/create-client. Client keys are meant for the browser; never use `THESYS_API_KEY` here. The user creates the client key.
+  The SDK uses a **client key**, created at https://console.thesys.dev/keys/create-client?from=agent. Client keys are meant for the browser; never use `THESYS_API_KEY` here. The user creates the client key.
 - The SDK also works alongside Gateway or Autofix to capture parsing and rendering signals from the browser.
 
 ## Fix the cause

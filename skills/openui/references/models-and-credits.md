@@ -33,7 +33,7 @@ Model ids are `{provider}/{model}`, and free ones end in `-free`. The full list 
 
 ### A. Credits
 
-Link https://console.thesys.dev/credits/add and ask the user to tell you when the credits are in. The skill can't read the balance, so take their word. Then switch to the recommended model and send the test message. Say that calls now bill to their credits. If the test fails, see [below](#when-the-test-fails-after-a-switch).
+Link https://console.thesys.dev/credits/add?from=agent and ask the user to tell you when the credits are in. The skill can't read the balance, so take their word. Then switch to the recommended model and send the test message. Say that calls now bill to their credits. If the test fails, see [below](#when-the-test-fails-after-a-switch).
 
 ### B. The user's own pick
 
@@ -54,7 +54,7 @@ A paid model needs credits, or a BYOK key for its provider. Once the user has on
 
 ### C. The user's own provider key (BYOK)
 
-Suggest a model from that provider: the one the app used before, if any. An org admin adds the key at https://console.thesys.dev/byok/add?provider=openai (or `anthropic`, `google`); ask the user to tell you when it's saved. Then switch to that provider's id and send the test message. If it fails, see [below](#when-the-test-fails-after-a-switch).
+Suggest a model from that provider: the one the app used before, if any. An org admin adds the key at https://console.thesys.dev/byok/add?provider=openai&from=agent (or `anthropic`, `google`); ask the user to tell you when it's saved. Then switch to that provider's id and send the test message. If it fails, see [below](#when-the-test-fails-after-a-switch).
 
 Tell the user that `anthropic/*` (or `openai/*`, `google/*`) calls now bill their own provider account. Web and image search, after the free monthly searches, and Autofix still use Thesys credits. The app keeps `THESYS_API_KEY`, with no other code change. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 
@@ -85,12 +85,12 @@ Ask with exactly the options shown for the case. Don't add others, not even as a
 | After | Error | What to tell the user | Suggest |
 | --- | --- | --- | --- |
 | BYOK | `insufficient_balance` | Their key isn't being used, because Gateway found no active key for that provider in this organization | At https://console.thesys.dev/byok, check that the key is listed and active, in the same organization as the app's `THESYS_API_KEY` |
-| BYOK | `byok_key_rejected` | Their key is failing: the provider rejected it | Delete the old key at https://console.thesys.dev/byok, then add the new one at https://console.thesys.dev/byok/add |
+| BYOK | `byok_key_rejected` | Their key is failing: the provider rejected it | Delete the old key at https://console.thesys.dev/byok, then add the new one at https://console.thesys.dev/byok/add?from=agent |
 | BYOK | `byok_no_credit`, `byok_access_denied` | Their key is failing: their provider account has no credit, or no access to this model | Fix it in the provider's own console |
 | BYOK | `byok_rate_limited`, `byok_provider_unavailable` | Their provider is busy or down | Wait, then send the test once more |
 | Credits | `insufficient_balance` | No credits are present on this organization yet | At https://console.thesys.dev/credits, check that the credits are in the same organization as the app's `THESYS_API_KEY` |
 
-**Moving from BYOK to credits takes two steps.** While a provider key is active, Gateway uses it for that provider's models and never falls back to credits. So the user deletes the key at https://console.thesys.dev/byok and adds credits at https://console.thesys.dev/credits/add.
+**Moving from BYOK to credits takes two steps.** While a provider key is active, Gateway uses it for that provider's models and never falls back to credits. So the user deletes the key at https://console.thesys.dev/byok and adds credits at https://console.thesys.dev/credits/add?from=agent.
 
 ## No credits: `insufficient_balance`
 
@@ -105,7 +105,7 @@ Offer exactly the options in the matching row, in that order, with the first one
 | A new app that still has its template's model, before any credits or provider key were added | **Use the free model:** no credits needed, with limited quota. **Add credits:** the model stays as it is. **Bring your own key:** use your OpenAI, Anthropic or Google key |
 | Any other app | **Add credits:** the model stays as it is, and autopay can top them up for you. **Bring your own key:** use your OpenAI, Anthropic or Google key |
 
-For credits, link https://console.thesys.dev/credits/add, where autopay is too. For their own key, see [above](#c-the-users-own-provider-key-byok).
+For credits, link https://console.thesys.dev/credits/add?from=agent, where autopay is too. For their own key, see [above](#c-the-users-own-provider-key-byok).
 
 An app on BYOK can still get this error, because inbuilt tools and Autofix always use credits. Then only credits help. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
 
@@ -120,7 +120,7 @@ Claude: [reads the server log: 429, error.type = "promotion_blocked"]
           A. Upgrade to Sonnet 5.5: add credits, and I'll switch the model
           B. Pick your own model
 User:   C, use my OpenAI key.
-Claude: Add your OpenAI key at https://console.thesys.dev/byok/add?provider=openai, then tell me when it's saved.
+Claude: Add your OpenAI key at https://console.thesys.dev/byok/add?provider=openai&from=agent, then tell me when it's saved.
 User:   Saved it.
 Claude: [.env: OPENUI_MODEL=google/gemini-4-hydrogen-free → OPENUI_MODEL=openai/gpt-6.2-sol]
         [sends one test message: it rendered]
