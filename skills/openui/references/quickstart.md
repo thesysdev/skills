@@ -82,15 +82,26 @@ Say in one line why it's needed now, then ask how the user wants to create it. D
 >
 > How do you want to create the key?
 >
-> - **A. Run a command** (recommended): it signs you in through your browser and saves the key to `.env` for you.
+> - **A. Sign in with your browser** (recommended): I open the sign-in page, you approve it, and the key is saved to `.env`.
 > - **B. Create it on the platform:** you create the key in the Thesys Console and paste it into `.env`.
 
-When they answer, give them only the one they picked:
+When they answer, do only the one they picked:
 
-- **A.** `generate-api-key` needs an interactive terminal, so the user runs it, not you (see [SKILL.md](../SKILL.md#never-handle-api-keys)). Give them the command in its own `bash` block, run from the app folder, and ask them to tell you when it's done. In Claude Code's desktop app, the block has a Run button that runs it in their Terminal panel. When they say it's done, or the terminal shows `THESYS_API_KEY written to .env`, check the key with the command above.
+- **A.** Say that their browser is about to open, then run this yourself from the app folder:
+
+  ```bash
+  npx @openuidev/cli@latest generate-api-key
+  ```
+
+  - **Run it in the background,** or with a time limit above 5 minutes. It waits that long for the sign-in.
+  - **Run it only when the key is missing.** Each run creates another key and replaces the one in the file.
+  - Add `--file .env.local` when the app keeps its key there.
+  - It's done when it prints `THESYS_API_KEY written to .env`. It never prints the key. Check the key with the command above.
+  - **If it says it needs an interactive shell,** no browser could open here, or the CLI is older than 0.6.5. Give the user the command to run instead, in its own `bash` block, starting with `cd <the app folder> &&`, and ask them to tell you when it's done. In Claude Code's desktop app, the block has a Run button that runs it in their Terminal panel.
+  - **If the sign-in is declined, fails or times out,** say so and ask whether to try again or use B. Don't run it again unasked: it opens their browser.
 - **B.** Link https://console.thesys.dev/keys/create, open `.env` in their editor if you can, and ask them to tell you when the key is saved. Then check it.
 
-End your message there and wait for the key. Don't build while you wait, and never offer "I'll add it later": with no key, nothing can be tested. In a remote or cloud workspace, the key must be in that workspace's environment; signing in on the user's laptop doesn't put it there.
+Then wait for the key. Don't build while you wait, and never offer "I'll add it later": with no key, nothing can be tested. In a remote or cloud workspace, the key must be in that workspace's environment; signing in on the user's laptop doesn't put it there.
 
 ### 5. Build or integrate
 
@@ -132,11 +143,12 @@ Claude: [installs the skill, finds no app in the folder]
 Claude: What do you want to build with generative UI?                                → D. Domain-specific agent
 Claude: Which domain should the agent focus on?                                      → Workout planner
 Claude: [runs create --name workout-planner]
-        Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A. Run a command
-Claude: Run this in your terminal, then tell me when it's done:
-        cd workout-planner && npx @openuidev/cli@latest generate-api-key
-User:   [runs generate-api-key in their terminal] Done.
-Claude: [checks: THESYS_API_KEY is set] Building the workout parts now.
+        Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A. Sign in with your browser
+Claude: Your browser is about to open. Approve the sign-in there, and I'll carry on once the key is saved.
+        [runs generate-api-key in workout-planner, in the background]
+User:   [approves in the browser]
+Claude: [the command prints: THESYS_API_KEY written to .env]
+        [checks: THESYS_API_KEY is set] Building the workout parts now.
         [writes the instructions, two tools and three starters; typecheck and lint pass]
         [starts the dev server, sends "I benched 80 kg for 5 reps. What's my one-rep max?"]
         It streamed in and built up the UI, and estimate_one_rep_max ran. No console errors.

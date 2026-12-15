@@ -41,16 +41,10 @@ Do this right after `create`, before writing any domain code, so the app can be 
 - A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [Add a provider key page](https://console.thesys.dev/byok/add), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 - A user who wants no Thesys account can call their provider directly: follow [direct-provider.md](direct-provider.md). The app then has no streaming error correction, free models, or hosted history.
 
-Ask the user which of two ways they want, and wait for the answer ([quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code) has the question). Then give only the one they picked:
+Ask the user which of two ways they want, and wait for the answer. [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code) has the question, and what to do for each answer:
 
-- **A. Run a command.** The user runs this from the app folder; their browser opens so they can sign in:
-
-  ```bash
-  npx @openuidev/cli@latest generate-api-key
-  ```
-
-  It needs an interactive terminal: in an agent's own shell it stops with `INTERACTIVE_REQUIRED` (checked with `@openuidev/cli` 0.6.4 on 2026-12-15). So give it to the user in its own `bash` block; in Claude Code's desktop app, the block's Run button runs it in their Terminal panel. It writes the key to `.env` and prints only `THESYS_API_KEY written to .env`. `--file .env.local` changes the file.
-- **B. Create it on the platform.** The user creates a key at https://console.thesys.dev/keys/create and pastes it into `.env`. Open `.env` in their editor if you can, and ask them to tell you when it's saved.
+- **A. Sign in with their browser.** You run `npx @openuidev/cli@latest generate-api-key` from the app folder, in the background, and they approve the sign-in. If the command can't open a browser, they run it themselves.
+- **B. Create it on the platform.** They create a key at https://console.thesys.dev/keys/create and paste it into `.env`.
 
 Then check the key without printing it:
 
