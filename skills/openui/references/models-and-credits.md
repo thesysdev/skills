@@ -67,9 +67,8 @@ The app now uses a model that doesn't work, so every new chat fails. Don't switc
 >
 > - **A. Update your OpenAI key** (recommended): replace it on the BYOK page.
 > - **B. Use OpenUI Gateway credits instead:** remove the key and add credits. The model stays the same.
-> - **C. Go back to the free model for now:** it works right away, with limited quota.
 
-Leave out C when the free quota is used up. Say what failed, from the error:
+Offer these two options. Say what failed, from the error:
 
 | After | Error | What to tell the user | Suggest |
 | --- | --- | --- | --- |
@@ -86,12 +85,15 @@ Leave out C when the free quota is used up. Say what failed, from the error:
 Show Gateway's `message`, then say that no credits are present and ask how to continue. Don't say that credits ran out: a new organization may never have had any.
 
 > There are no credits on your organization, so Tempo can't use paid models right now. How do you want to continue?
->
-> - **A. Use the free model** (recommended): no credits needed, with limited quota.
-> - **B. Add credits:** the model stays as it is. Autopay can top them up for you.
-> - **C. Bring your own key:** use your OpenAI, Anthropic or Google key.
 
-Recommend B instead, and list it first, when the app was already running on credits or the free quota is used up. For B, link https://console.thesys.dev/credits/add, where autopay is too. For C, see [above](#c-the-users-own-provider-key-byok).
+Offer the options in the matching row, in that order, with the first one recommended:
+
+| The app | Options |
+| --- | --- |
+| A new app that still has its template's model, before any credits or provider key were added | **Use the free model:** no credits needed, with limited quota. **Add credits:** the model stays as it is. **Bring your own key:** use your OpenAI, Anthropic or Google key |
+| Any other app | **Add credits:** the model stays as it is, and autopay can top them up for you. **Bring your own key:** use your OpenAI, Anthropic or Google key |
+
+For credits, link https://console.thesys.dev/credits/add, where autopay is too. For their own key, see [above](#c-the-users-own-provider-key-byok).
 
 An app on BYOK can still get this error, because inbuilt tools and Autofix always use credits. Then only credits help. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
 

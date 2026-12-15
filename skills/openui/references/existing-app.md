@@ -120,6 +120,25 @@ Whatever the chat UI, the renderer needs:
 - **The styles,** when using the built-in library. Import `@openuidev/react-ui/styles/index.css` once, from the global stylesheet. With Tailwind v4, import `@openuidev/react-ui/layered/styles/index.css` instead.
 - **`isStreaming`,** true until the response stream closes.
 - **`onAction`.** Without it, buttons and forms in the generated UI do nothing.
+- **Every reply, plain text too.** `Renderer` shows nothing for a reply with no UI, such as a refusal or a message saved before OpenUI. Let it decide, and show the text when it finds no UI:
+
+  ```tsx
+  import { useState } from "react";
+  import { parseMessage, Renderer } from "@openuidev/react-lang";
+
+  function Reply({ text, isStreaming, onAction }) {
+    const [hasUI, setHasUI] = useState(true);
+    return (
+      <>
+        <Renderer response={text} library={library} isStreaming={isStreaming} onAction={onAction}
+          onParseResult={(result) => setHasUI(Boolean(result?.root))} />
+        {!hasUI && !isStreaming && <p>{parseMessage(text).content}</p>}
+      </>
+    );
+  }
+  ```
+
+  Don't write your own check for what looks like UI. A reply can start with a marker line or sit inside a code fence, and `Renderer` reads both. It logs a parse error in the console for each plain-text reply, which is expected.
 
 assistant-ui:
 
@@ -168,7 +187,7 @@ export function AssistantMessage() {
 
 CopilotKit: render the same way in a `markdownRenderer` component that receives `{ content }`. In `onAction`, call `agent.addMessage({ id: crypto.randomUUID(), role: "user", content: toModelMessage(event) })` from `useAgent()`, then `copilotkit.runAgent({ agent })` from `useCopilotKit()`. Both hooks come from `@copilotkit/react-core/v2`.
 
-A hand-built chat: render `<Renderer response={content} library={library} isStreaming={isStreaming} onAction={onAction} />` in the assistant message. In `onAction`, call the chat's existing send function. Show `event.humanFriendlyMessage` in the message list, and send `toModelMessage(event)` to the backend.
+A hand-built chat: render the `Reply` component above in the assistant message. In `onAction`, call the chat's existing send function. Show `event.humanFriendlyMessage` in the message list, and send `toModelMessage(event)` to the backend.
 
 ### Vue, Svelte, and Angular
 

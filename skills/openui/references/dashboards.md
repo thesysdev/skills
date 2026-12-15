@@ -239,7 +239,7 @@ What `execute` returns:
 
 A failed build returns its "Couldn't…" message. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
 
-Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
+Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: see [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance). The free model for dashboards is `google/gemini-4-neon-free`.
 
 The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
 

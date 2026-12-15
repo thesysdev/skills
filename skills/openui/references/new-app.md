@@ -85,7 +85,7 @@ Keep the scaffold's chat UI, threads, model switcher and starters. Write only wh
 
 - **Tools:** add them to the agent the way the framework defines tools (`src/agent.ts` for LangGraph, `src/lib/tools.ts` for the Vercel AI SDK). The application executes them.
 - **Instructions:** pass the app's own instructions as `instructions` in `src/agent.ts`: `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })`. The scaffold already passes `promptOptions`, which teach the model its component library, so keep them. To teach it new components, see [component-library.md](component-library.md#4-prompt-options).
-- **Components:** the scaffold renders `openuiLibrary`. To change what the model can draw, follow [component-library.md](component-library.md), then regenerate `src/generated/spec.json` from the new library.
+- **Components:** the scaffold uses `library` from `@openuidev/intelligent-ui-library`. `src/lib/library.ts` exports it for the server's spec, and `src/components/cloud-chat.tsx` renders it. To change what the model can draw, follow [component-library.md](component-library.md), use the new library in both files, then run `npm run generate` to update `src/generated/spec.json`.
 - **Chat UI:** layout, welcome screen, starters, and slots are in [agent-interface.md](agent-interface.md). Colors and dark mode are in [theming.md](theming.md).
 - **Models:** keep the free default model until the first reply renders, and don't ask the user to choose one before then. To switch later, follow [models-and-credits.md](models-and-credits.md).
 - **Users:** the frontend-token route uses `DEMO_USER_ID` as the user id. Before real users sign in, derive `user_id` from the server-side session instead.
