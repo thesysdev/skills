@@ -83,9 +83,23 @@ Use `pnpm dlx`, `bunx`, or `yarn dlx` in place of `npx` when the project uses th
 Only the user creates API keys. `THESYS_API_KEY` is the app's key for OpenUI Gateway; with BYOK, model usage is billed to the user's own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). Offer two ways, as a choice:
 
 - **Run a command:** the user runs `npx @openuidev/cli@latest generate-api-key` from the app directory. Their browser opens, they sign in, and the CLI writes the key to `.env` without printing it. It needs an interactive terminal, and stops with `INTERACTIVE_REQUIRED` in an agent's own shell (checked with `@openuidev/cli` 0.6.4 on 2026-12-15), so give the user the command to run.
-- **Create it on the platform:** the user creates a key in the [Thesys Console](https://console.thesys.dev/keys) and saves it as `THESYS_API_KEY`.
+- **Create it on the platform:** the user creates a key at https://console.thesys.dev/keys/create and saves it as `THESYS_API_KEY`.
 
 Get the key before building or integrating, so the first test can run. Never offer "I'll add it later". Check that the key is set without printing it ([quickstart.md](references/quickstart.md#work-out-where-the-user-is) has the command). Never invent, print, echo, read back, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
+
+### Link the user straight to the task
+
+When the user has to do something in the Thesys Console, give them the page for that one task. Each opens without the console's menus, shows anything else the organization still needs, such as a missing Gateway API key or a reached spend limit, and ends by sending the user back to you. Ask them to tell you when it's done. Never walk them through the console's menus.
+
+| The user needs to… | Link |
+| --- | --- |
+| Create an OpenUI Gateway API key | https://console.thesys.dev/keys/create |
+| Add their own provider key (BYOK) | https://console.thesys.dev/byok/add?provider=openai, or `anthropic` or `google` |
+| Add credits or turn on autopay | https://console.thesys.dev/credits/add, with `?amount=25` only when the user named an amount |
+| Choose between credits and their own key | https://console.thesys.dev/home/frontier-models |
+| Change the plan | https://console.thesys.dev/plans |
+
+Only an organization admin can add provider keys and credits or change the plan.
 
 ### Send API errors to the place that fixes them
 
@@ -98,11 +112,11 @@ A refused request carries an `error` with a `type` and a `message`. A streaming 
 | `type` | What happened | What to do |
 | --- | --- | --- |
 | `limit_exceeded` | A plan limit (API calls) or the org's spend limit; the `message` says which | [Limits](https://console.thesys.dev/limits) shows every limit and when it resets. Plan limit: change the plan at [Plans](https://console.thesys.dev/plans); it counts every call, so switching models or using BYOK does not help. Spend limit: raise it at [Credits](https://console.thesys.dev/credits); it pauses only requests billed to credits, so models on the user's own provider key ([BYOK](https://console.thesys.dev/byok)) keep working |
-| `promotion_blocked` | A free-model allowance ran out; the `message` gives the reset time | Wait for the reset, or switch to a paid model (billed to credits) or the user's own provider key at [BYOK](https://console.thesys.dev/byok). [models-and-credits.md](references/models-and-credits.md) has the three choices to offer and how to switch |
-| `insufficient_balance`, `org_blocked` | Out of credits, or only free models allowed | [Credits](https://console.thesys.dev/credits), where the user can also turn on autopay. Suggest [BYOK](https://console.thesys.dev/byok) only when a model was refused: inbuilt tools and Autofix always use credits |
+| `promotion_blocked` | A free-model allowance ran out; the `message` gives the reset time | Wait for the reset, or switch to a paid model (billed to credits) or the user's own provider key ([add one](https://console.thesys.dev/byok/add)). [models-and-credits.md](references/models-and-credits.md) has the three choices to offer and how to switch |
+| `insufficient_balance`, `org_blocked` | Out of credits, or only free models allowed | [Add credits](https://console.thesys.dev/credits/add), where the user can also turn on autopay. Suggest [BYOK](https://console.thesys.dev/byok/add) only when a model was refused: inbuilt tools and Autofix always use credits |
 | `org_inactive`, `enrollment_incomplete` | Billing is paused or not set up | [Credits](https://console.thesys.dev/credits) |
-| `invalid_api_key`, `authentication_error`, `permission_error` on the API key (`401` or `403`) | The key is missing, wrong, revoked, or unknown. A key the user just rotated can get either status | Have the user run `npx @openuidev/cli@latest generate-api-key` in their terminal to sign in and write a new key, or create one at [API keys](https://console.thesys.dev/keys). A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
-| starts with `byok_` | It came from the user's own provider account, not from Gateway | `byok_key_rejected`: update the key at [BYOK](https://console.thesys.dev/byok). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: back off and retry |
+| `invalid_api_key`, `authentication_error`, `permission_error` on the API key (`401` or `403`) | The key is missing, wrong, revoked, or unknown. A key the user just rotated can get either status | Have the user run `npx @openuidev/cli@latest generate-api-key` in their terminal to sign in and write a new key, or [create one](https://console.thesys.dev/keys/create). A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
+| starts with `byok_` | It came from the user's own provider account, not from Gateway | `byok_key_rejected`: replace the key. Delete the old one at [BYOK](https://console.thesys.dev/byok), then [add the new one](https://console.thesys.dev/byok/add). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: back off and retry |
 | `internal_server_error`, `api_error`, any `5xx` | A Gateway-side failure | Retry once. If it persists, give the user the request id to report; no Console page fixes it |
 
 Older organizations may see `ERR_QUOTA_EXCEEDED` (plan limit: [Plans](https://console.thesys.dev/plans)), `ERR_BILLING_THRESHOLD_EXCEEDED` (spend limit or prepaid credits: [Credits](https://console.thesys.dev/credits)), or `ERR_FREE_MODEL_LIMIT` (free-model allowance). Invoices and payment methods are on [Plans & Billing](https://console.thesys.dev/plans-and-billing). Only organization admins can open Credits, Limits, and Plans & Billing; ask the user to involve an admin if they cannot.

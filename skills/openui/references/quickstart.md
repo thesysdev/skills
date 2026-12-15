@@ -72,10 +72,10 @@ Say in one line why it's needed now, then ask:
 > I scaffolded `workout-planner`. Before I build the workout parts, it needs a Thesys API key in `.env`, so I can test it with a real message as soon as it's built. There are two ways to get one:
 >
 > - **A. Run a command** (recommended): it signs you in through your browser and saves `THESYS_API_KEY` to `.env`.
-> - **B. Create it on the platform:** create a key at https://console.thesys.dev/keys, and I'll open `.env` so you can paste it in.
+> - **B. Create it on the platform:** create a key at https://console.thesys.dev/keys/create, and I'll open `.env` so you can paste it in.
 
 - **A.** `generate-api-key` needs an interactive terminal, so the user runs it, not you (see [SKILL.md](../SKILL.md#never-handle-api-keys)). Give it in its own `bash` block, run from the app folder. In Claude Code's desktop app, the block has a Run button that runs it in their Terminal panel. When they say it's done, or the terminal shows `THESYS_API_KEY written to .env`, check the key with the command above.
-- **B.** Link https://console.thesys.dev/keys, open `.env` in their editor if you can, and ask them to tell you when the key is saved. Then check it.
+- **B.** Link https://console.thesys.dev/keys/create, open `.env` in their editor if you can, and ask them to tell you when the key is saved. Then check it.
 
 Wait for the key. Don't build while you wait, and never offer "I'll add it later": with no key, nothing can be tested. In a remote or cloud workspace, the key must be in that workspace's environment; signing in on the user's laptop doesn't put it there.
 
@@ -96,7 +96,7 @@ Offer the fuller checks in [new-app.md](new-app.md#6-run-and-verify) or [existin
 
 When the first reply renders on a model whose id ends in `-free`, say:
 
-> Your workout planner is running on a free model, Gemini 4 Hydrogen (`google/gemini-4-hydrogen-free`). It's great for testing, but it has limited quota. When you need more, you can upgrade to a frontier model by adding credits or bringing your own provider key. I'll open the right console page for whichever you pick.
+> Your workout planner is running on a free model, Gemini 4 Hydrogen (`google/gemini-4-hydrogen-free`). It's great for testing, but it has limited quota. When you need more, you can upgrade to a frontier model by adding credits or bringing your own provider key. I'll give you the right link for whichever you pick.
 
 When the app called a provider before, add one sentence: "Tempo used OpenAI's `gpt-6.2-sol` before, so your OpenAI key would keep it." If the user picks one, follow [models-and-credits.md](models-and-credits.md).
 

@@ -38,7 +38,7 @@ When a coding agent runs `create`, it never prompts (checked with `@openuidev/cl
 
 Do this right after `create`, before writing any domain code, so the app can be tested the moment it's built. The app needs `THESYS_API_KEY` in its `.env`. It is the key for OpenUI Gateway, which serves the app's models and stores its chat history. Signing up and the default model are free.
 
-- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [BYOK page](https://console.thesys.dev/byok), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
+- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [Add a provider key page](https://console.thesys.dev/byok/add), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 - A user who wants no Thesys account can call their provider directly: follow [direct-provider.md](direct-provider.md). The app then has no streaming error correction, free models, or hosted history.
 
 Offer two ways, as a choice ([quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code) has the wording):
@@ -50,7 +50,7 @@ Offer two ways, as a choice ([quickstart.md](quickstart.md#4-api-key-before-any-
   ```
 
   It needs an interactive terminal: in an agent's own shell it stops with `INTERACTIVE_REQUIRED` (checked with `@openuidev/cli` 0.6.4 on 2026-12-15). So give it to the user in its own `bash` block; in Claude Code's desktop app, the block's Run button runs it in their Terminal panel. It writes the key to `.env` and prints only `THESYS_API_KEY written to .env`. `--file .env.local` changes the file.
-- **B. Create it on the platform.** The user creates a key at https://console.thesys.dev/keys and pastes it into `.env`. Open `.env` in their editor if you can, and ask them to tell you when it's saved.
+- **B. Create it on the platform.** The user creates a key at https://console.thesys.dev/keys/create and pastes it into `.env`. Open `.env` in their editor if you can, and ask them to tell you when it's saved.
 
 Then check the key without printing it:
 

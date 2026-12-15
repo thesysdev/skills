@@ -32,7 +32,7 @@ Model ids are `{provider}/{model}`, and free ones end in `-free`. The full list 
 
 ### A. Credits
 
-Link https://console.thesys.dev/credits and ask the user to tell you when the credits are in. The skill can't read the balance, so take their word. Then switch to the recommended model and send the test message. Say that calls now bill to their credits. If the test fails with `insufficient_balance`, the credits haven't arrived: see [below](#out-of-credits-insufficient_balance).
+Link https://console.thesys.dev/credits/add and ask the user to tell you when the credits are in. The skill can't read the balance, so take their word. Then switch to the recommended model and send the test message. Say that calls now bill to their credits. If the test fails with `insufficient_balance`, the credits haven't arrived: see [below](#out-of-credits-insufficient_balance).
 
 ### B. The user's own pick
 
@@ -53,7 +53,7 @@ A paid model needs credits, or a BYOK key for its provider. Once the user has on
 
 ### C. The user's own provider key (BYOK)
 
-Suggest a model from that provider: the one the app used before, if any. An org admin adds the key at https://console.thesys.dev/byok; ask the user to tell you when it's saved. Then switch to that provider's id and send the test message.
+Suggest a model from that provider: the one the app used before, if any. An org admin adds the key at https://console.thesys.dev/byok/add?provider=openai (or `anthropic`, `google`); ask the user to tell you when it's saved. Then switch to that provider's id and send the test message.
 
 Tell the user that `anthropic/*` (or `openai/*`, `google/*`) calls now bill their own provider account. Web and image search, after the free monthly searches, and Autofix still use Thesys credits. The app keeps `THESYS_API_KEY`, with no other code change. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 
@@ -63,7 +63,7 @@ Show Gateway's `message`, then:
 
 > Your credits ran out, so Tempo can't call paid models right now. Add credits to get it running again. Autopay can keep it running without manual recharges.
 
-Link https://console.thesys.dev/credits, where both are. An app on BYOK can still get this error, because inbuilt tools and Autofix always use credits. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
+Link https://console.thesys.dev/credits/add, where both are. An app on BYOK can still get this error, because inbuilt tools and Autofix always use credits. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
 
 ## Example: an existing app hits the free limit
 
@@ -76,7 +76,7 @@ Claude: [reads the server log: 429, error.type = "promotion_blocked"]
           A. Upgrade to Sonnet 5.5: add credits, and I'll switch the model
           B. Pick your own model
 User:   C, use my OpenAI key.
-Claude: Add your OpenAI key at https://console.thesys.dev/byok, then tell me when it's saved.
+Claude: Add your OpenAI key at https://console.thesys.dev/byok/add?provider=openai, then tell me when it's saved.
 User:   Saved it.
 Claude: [.env: OPENUI_MODEL=google/gemini-4-hydrogen-free → OPENUI_MODEL=openai/gpt-6.2-sol]
         [sends one test message: it rendered]
