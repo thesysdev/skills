@@ -45,7 +45,7 @@ First look for apps the user might mean: the folder you started in, and folders 
 > Should I start a new OpenUI app, or add OpenUI to an app you already have?
 >
 > - **A. New app** (recommended when no app was found): scaffold a fresh Next.js app with the OpenUI CLI.
-> - **B. Existing: Tempo** (`~/code/tempo`): integrate into it, keeping its framework, chat UI and auth.
+> - **B. Existing: `<app name>`** (`<path>`): integrate into it, keeping its framework, chat UI and auth.
 > - **C. Something else:** type a folder path.
 
 ### 2. What to build (new app) or one confirm (existing app)
@@ -61,9 +61,9 @@ First look for apps the user might mean: the folder you started in, and folders 
 
 For D, ask the domain in its own turn: travel planner, shopping helper, recipe and meal planner, support bot, or something else they type. The answer sets the agent's instructions, tools and starters.
 
-**Existing app.** Read it first ([existing-app.md](existing-app.md#1-inventory-the-app)), and run its tests if it has them. Then give a two-line summary and ask one question. Don't ask about the domain or the model: the app already has both.
+**Existing app.** Read it first ([existing-app.md](existing-app.md#1-inventory-the-app)), and run its tests if it has them. Then give a two-line summary and ask one question. Don't ask about the domain or the model: the app already has both. For example, for a music shop:
 
-> This is Tempo, a music shop. Its shopping assistant uses the OpenAI SDK with a tool loop on `gpt-6.2-sol`, plus a SQLite cart and checkout. All 17 tests pass.
+> This is a music shop. Its shopping assistant uses the OpenAI SDK with a tool loop on `gpt-6.2-sol`, plus a SQLite cart and checkout. All 17 tests pass.
 >
 > OpenUI drops in as a replacement: the same shopping assistant, with its replies rendered as live UI through OpenUI Gateway. Go ahead?
 >
@@ -132,7 +132,7 @@ When the first reply renders on a model whose id ends in `-free`, say:
 
 > Your workout planner is running on a free model, Gemini 4 Hydrogen (`google/gemini-4-hydrogen-free`). It's great for testing, but it has limited quota. When you need more, you can upgrade to a frontier model by adding credits or bringing your own provider key. I'll give you the right link for whichever you pick.
 
-When the app called a provider before, add one sentence: "Tempo used OpenAI's `gpt-6.2-sol` before, so your OpenAI key would keep it." If the user picks one, follow [models-and-credits.md](models-and-credits.md).
+When the app called a provider before, add one sentence: "Your app used OpenAI's `gpt-6.2-sol` before, so your OpenAI key would keep it." If the user picks one, follow [models-and-credits.md](models-and-credits.md).
 
 Setup is done here. Don't offer to deploy the app: follow [deploy.md](deploy.md) only when the user asks for it.
 

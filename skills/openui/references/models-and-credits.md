@@ -64,7 +64,7 @@ The app now uses a model that doesn't work, so every new chat fails. Don't switc
 
 After a switch to their own key:
 
-> Tempo isn't working right now. Every message fails because your OpenAI key (BYOK) is failing: OpenAI rejected it.
+> Your app isn't working right now. Every message fails because your OpenAI key (BYOK) is failing: OpenAI rejected it.
 >
 > How do you want to fix it?
 >
@@ -73,7 +73,7 @@ After a switch to their own key:
 
 After a switch to credits:
 
-> Tempo isn't working right now. Every message fails because there are no credits on this organization.
+> Your app isn't working right now. Every message fails because there are no credits on this organization.
 >
 > How do you want to fix it?
 >
@@ -96,7 +96,7 @@ Ask with exactly the options shown for the case. Don't add others, not even as a
 
 Show Gateway's `message`, then say that no credits are present and ask how to continue. Don't say that credits ran out: a new organization may never have had any.
 
-> There are no credits on your organization, so Tempo can't use paid models right now. How do you want to continue?
+> There are no credits on your organization, so your app can't use paid models right now. How do you want to continue?
 
 Offer exactly the options in the matching row, in that order, with the first one recommended. Don't add others, not even as a tip. If the user asks for something else, do that:
 
@@ -112,11 +112,11 @@ An app on BYOK can still get this error, because inbuilt tools and Autofix alway
 ## Example: an existing app hits the free limit
 
 ```text
-User:   Tempo's chat is showing an error.
+User:   My app's chat is showing an error.
 Claude: [reads the server log: 429, error.type = "promotion_blocked"]
         Gateway says: <its message, as it is>
-        Tempo is on a free model, and its limited quota ran out. To keep going now, you can:
-          C. Bring your own key: use your OpenAI key and keep gpt-6.2-sol   (recommended: Tempo used OpenAI before)
+        Your app is on a free model, and its limited quota ran out. To keep going now, you can:
+          C. Bring your own key: use your OpenAI key and keep gpt-6.2-sol   (recommended: your app used OpenAI before)
           A. Upgrade to Sonnet 5.5: add credits, and I'll switch the model
           B. Pick your own model
 User:   C, use my OpenAI key.
