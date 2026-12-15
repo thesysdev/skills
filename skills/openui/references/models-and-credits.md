@@ -60,7 +60,9 @@ Tell the user that `anthropic/*` (or `openai/*`, `google/*`) calls now bill thei
 
 ## When the test fails after a switch
 
-The app now uses a model that doesn't work, so every new chat fails. Don't switch the model back on your own. Tell the user that the app is failing, why, and the fix you suggest. Show Gateway's `message` as it is, then ask how they want to fix it:
+The app now uses a model that doesn't work, so every new chat fails. Don't switch the model back on your own. Tell the user that the app is failing, why, and the fix you suggest. Show Gateway's `message` as it is, then ask how they want to fix it.
+
+After a switch to their own key:
 
 > Tempo isn't working right now. Every message fails because your OpenAI key (BYOK) is failing: OpenAI rejected it.
 >
@@ -69,7 +71,16 @@ The app now uses a model that doesn't work, so every new chat fails. Don't switc
 > - **A. Update your OpenAI key** (recommended): replace it on the BYOK page.
 > - **B. Use OpenUI Gateway credits instead:** remove the key and add credits. The model stays the same.
 
-Offer these two options. Say what failed, from the error:
+After a switch to credits:
+
+> Tempo isn't working right now. Every message fails because there are no credits on this organization.
+>
+> How do you want to fix it?
+>
+> - **A. Check your credits** (recommended): they may be in another organization, or not added yet.
+> - **B. Bring your own key:** use your OpenAI, Anthropic or Google key.
+
+Ask with exactly the options shown for the case. Don't add others, not even as a tip. If the user asks for something else, do that. Say what failed, from the error:
 
 | After | Error | What to tell the user | Suggest |
 | --- | --- | --- | --- |
@@ -87,7 +98,7 @@ Show Gateway's `message`, then say that no credits are present and ask how to co
 
 > There are no credits on your organization, so Tempo can't use paid models right now. How do you want to continue?
 
-Offer the options in the matching row, in that order, with the first one recommended:
+Offer exactly the options in the matching row, in that order, with the first one recommended. Don't add others, not even as a tip. If the user asks for something else, do that:
 
 | The app | Options |
 | --- | --- |
