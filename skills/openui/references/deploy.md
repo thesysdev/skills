@@ -1,6 +1,6 @@
 # Deploy
 
-Use this to put an OpenUI app on a URL. `npx @openuidev/cli@latest deploy` deploys to Vercel. Offer it as the last step of a new app, unless the user asked to keep it local.
+Use this to put an OpenUI app on a URL. `npx @openuidev/cli@latest deploy` deploys to Vercel. Use it only when the user asks to deploy or share the app; never offer it as a setup step.
 
 ## Before deploying
 

@@ -1,8 +1,10 @@
 # Build a new generative UI app
 
-Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, run it, then offer to deploy.
+Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, and send one test message. What to ask and when is in [quickstart.md](quickstart.md); this file has the build steps.
 
 ## 1. Choose the starting point
+
+Know what to build first: the kind of agent and, for a domain-specific one, its domain ([quickstart.md](quickstart.md#2-what-to-build-new-app-or-one-confirm-existing-app)). A live dashboard builder follows [dashboards.md](dashboards.md).
 
 Read the example catalog at https://github.com/thesysdev/openui/blob/main/examples/examples.json. Each entry has a `path` and a `description`.
 
@@ -26,33 +28,35 @@ If the user explicitly asks for self-hosting, no external service, or owning the
 
 ## 2. Run `create`
 
-When a coding agent runs `create`, it never prompts. It takes the defaults for anything not passed, installs dependencies without starting the dev server, skips sign-in, and prints the next commands. Other options:
+When a coding agent runs `create`, it never prompts (checked with `@openuidev/cli` 0.6.4 on 2026-12-15). It takes the defaults for anything not passed, installs dependencies without starting the dev server, skips sign-in, and prints the next commands. Other options:
 
 - `--no-install`: scaffold without installing dependencies.
 - `--immediate`: start the dev server after installing.
 - `--no-skill`: do not install the OpenUI skill into the project.
 
-## 3. Have the user add the API key
+## 3. Get the API key before building
 
-The app needs `THESYS_API_KEY` in its `.env`. It is the key for OpenUI Gateway, which serves the app's models and stores its chat history. Signing up and the default model are free.
+Do this right after `create`, before writing any domain code, so the app can be tested the moment it's built. The app needs `THESYS_API_KEY` in its `.env`. It is the key for OpenUI Gateway, which serves the app's models and stores its chat history. Signing up and the default model are free.
 
-- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [BYOK page](https://console.thesys.dev/byok), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
+- A user who already pays OpenAI, Anthropic, or Google can use BYOK: an org admin adds that provider key on the [Add a provider key page](https://console.thesys.dev/byok/add?from=agent), and model usage is billed to their provider account. The app keeps using `THESYS_API_KEY`, with no code changes. Web and image search and Autofix still use credits. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 - A user who wants no Thesys account can call their provider directly: follow [direct-provider.md](direct-provider.md). The app then has no streaming error correction, free models, or hosted history.
 
-When you run on the user's own machine, ask whether you can create the key for them by running this from the app directory. Say that their browser will open so they can sign in:
+Ask the user which of two ways they want, and wait for the answer. [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code) has the question, and what to do for each answer:
+
+- **A. Use CLI command.** You run `npx @openuidev/cli@latest generate-api-key` from the app folder, in the background, and they approve the sign-in. If the command can't open a browser, they run it themselves.
+- **B. Create it in the console.** They create a key at https://console.thesys.dev/keys/create?from=agent and paste it into `.env`.
+
+Then check the key without printing it:
 
 ```bash
-npx @openuidev/cli@latest generate-api-key
+command grep -qsE '^THESYS_API_KEY=.?[[:alnum:]]' .env .env.local && echo "THESYS_API_KEY is set" || echo "THESYS_API_KEY is missing"
 ```
 
-Run it only after they say yes. Run it in the background: it waits up to 5 minutes for the sign-in, then writes the key to `.env` and prints only `THESYS_API_KEY written to .env`. `--file .env.local` changes the file. Never read the key back.
+Keep `command`: some agents' shells wrap `grep`, and the wrapper fails when one of the two files doesn't exist, even if the key is in the other.
 
-If they'd rather not, you run in a remote or cloud workspace (the sign-in can't reach it), or the command says it needs an interactive shell, ask them to run the same command in their own terminal, or to create a key in the [Thesys Console](https://console.thesys.dev/keys) and add it to `.env` themselves.
-
-Keep building while they sign in. Wait for the command to finish, or for their confirmation, before running anything that calls the model.
+Wait for the key before building. Never offer "I'll add it later", and never read the key back.
 
 - The key must be in the environment that runs the app. Signing in on the user's laptop does not configure a remote or cloud workspace.
-- If the user puts off adding the key, finish the code, then say which checks could not run without it (streaming, persistence, tools).
 
 ## 4. Know the default scaffold
 
@@ -77,24 +81,32 @@ An `--example` scaffold has its own layout. Read its README before editing.
 
 ## 5. Customize
 
+Keep the scaffold's chat UI, threads, model switcher and starters. Write only what the domain needs: the instructions, the tools, the starter prompts, the welcome text and the app's name. In test runs, rebuilding parts the scaffold already had made builds take over five minutes.
+
 - **Tools:** add them to the agent the way the framework defines tools (`src/agent.ts` for LangGraph, `src/lib/tools.ts` for the Vercel AI SDK). The application executes them.
-- **Instructions:** put the app's own instructions in prompt options (`preamble`, `additionalRules`, `examples`), and pass them in `src/agent.ts`: `generateSystemPrompt({ cloud: true, library, promptOptions })`. The scaffold passes none. See [component-library.md](component-library.md#4-prompt-options).
-- **Components:** the scaffold renders `openuiLibrary`. To change what the model can draw, follow [component-library.md](component-library.md), then regenerate `src/generated/spec.json` from the new library.
+- **Instructions:** pass the app's own instructions as `instructions` in `src/agent.ts`: `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })`. The scaffold already passes `promptOptions`, which teach the model its component library, so keep them. To teach it new components, see [component-library.md](component-library.md#4-prompt-options).
+- **Components:** the scaffold uses `library` from `@openuidev/intelligent-ui-library`. `src/lib/library.ts` exports it for the server's spec, and `src/components/cloud-chat.tsx` renders it. To change what the model can draw, follow [component-library.md](component-library.md), use the new library in both files, then run `npm run generate` to update `src/generated/spec.json`.
 - **Chat UI:** layout, welcome screen, starters, and slots are in [agent-interface.md](agent-interface.md). Colors and dark mode are in [theming.md](theming.md).
-- **Models:** edit `src/lib/models.tsx`. Ids use `{provider}/{model}`. See https://www.openui.com/cloud/gateway/models.
+- **Models:** keep the free default model until the first reply renders, and don't ask the user to choose one before then. If the template comes with a paid model, ask first ([quickstart.md](quickstart.md#6-one-test-message)). To switch later, follow [models-and-credits.md](models-and-credits.md).
 - **Users:** the frontend-token route uses `DEMO_USER_ID` as the user id. Before real users sign in, derive `user_id` from the server-side session instead.
 
 ## 6. Run and verify
 
-1. Run the project's lint, typecheck, and build scripts.
-2. Start the dev server, send a message, and confirm the UI builds up while it streams.
-3. Reload and confirm the thread comes back.
-4. Ask something that uses a tool and confirm the tool runs.
-5. Confirm `THESYS_API_KEY` appears in no client file.
+1. Run the project's lint and typecheck scripts.
+2. Check that the model is a free one, or that the user chose to keep a paid one ([quickstart.md](quickstart.md#6-one-test-message)).
+3. Start the dev server, open the app in a preview pane if there is one, and send one message that uses the app's main tool. It works when the reply streams in, builds up the UI live, shows the tool's result and finishes with no console errors. Tell the user what you sent and what came back.
 
-## 7. Deploy
+That one message is the check. Offer these fuller checks, but run them only if the user asks:
 
-Offer a preview deploy and follow [deploy.md](deploy.md) once the user agrees. A new app is done when it runs locally and the user has either a preview URL or chose to keep it local.
+- Run the build script.
+- Reload, and confirm the thread comes back.
+- Confirm `THESYS_API_KEY` appears in no client file.
+
+## 7. Done
+
+The app is done when the first reply renders. Then say it's on a free model and offer the upgrade ([quickstart.md](quickstart.md#7-the-free-model-card)).
+
+Don't offer to deploy it. Follow [deploy.md](deploy.md) only when the user asks.
 
 ## Sources
 

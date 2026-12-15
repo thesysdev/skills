@@ -23,7 +23,7 @@ When the user has no app yet, scaffold the dashboards example:
 npx @openuidev/cli@latest create --example assistant-ui-dashboards
 ```
 
-It builds a chat app whose agent creates dashboards about npm packages and GitHub repositories. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-have-the-user-add-the-api-key), then replace the example's data tools, `preamble`, and agent system prompt with the user's domain.
+It builds a chat app whose agent creates dashboards about npm packages and GitHub repositories. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-get-the-api-key-before-building), then replace the example's data tools, `preamble`, and agent system prompt with the user's domain.
 
 ## Add dashboards to an existing app
 
@@ -239,7 +239,7 @@ What `execute` returns:
 
 A failed build returns its "Couldn't…" message. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
 
-Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: suggest `google/gemini-4-neon-free`.
+Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: see [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance). The free model for dashboards is `google/gemini-4-neon-free`.
 
 The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
 

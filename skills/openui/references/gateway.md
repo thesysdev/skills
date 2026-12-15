@@ -25,7 +25,7 @@ export const gateway = new OpenAI({
 
 ## Use the user's provider account (BYOK)
 
-To use an OpenAI, Anthropic, or Google subscription through Gateway, an organization admin adds the provider key on the [BYOK page of the Thesys Console](https://console.thesys.dev/byok). Tell the user where to add it; never ask for the key.
+To use an OpenAI, Anthropic, or Google subscription through Gateway, an organization admin adds the provider key at https://console.thesys.dev/byok/add?provider=openai&from=agent (or `anthropic`, `google`). Give the user that link; never ask for the key. An organization has one key per provider, so replacing one means deleting the old key on the [BYOK page](https://console.thesys.dev/byok) first.
 
 - BYOK is on every plan, including the free tier.
 - A provider key applies only to its provider: an OpenAI key covers `openai/*` models. Other providers use Gateway credits, and fail when the organization has none.
