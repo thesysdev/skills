@@ -83,7 +83,7 @@ Use `pnpm dlx`, `bunx`, or `yarn dlx` in place of `npx` when the project uses th
 The user chooses how a key is created, and approves it. `THESYS_API_KEY` is the app's key for OpenUI Gateway; with BYOK, model usage is billed to the user's own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). Ask which of two ways the user wants, wait for the answer ([how to ask](references/quickstart.md#how-to-ask)), then do only the one they picked:
 
 - **Sign in with their browser:** you run `npx @openuidev/cli@latest generate-api-key` from the app directory. Their browser opens, they approve the sign-in, and the CLI writes the key to `.env` without printing it. If it says it needs an interactive shell, give them the command to run in their own terminal. [quickstart.md](references/quickstart.md#4-api-key-before-any-build-or-integration-code) has the details.
-- **Create it on the platform:** the user creates a key at https://console.thesys.dev/keys/create and saves it as `THESYS_API_KEY`.
+- **Create it in the console:** the user creates a key at https://console.thesys.dev/keys/create and saves it as `THESYS_API_KEY`.
 
 Get the key before building or integrating, so the first test can run. Never offer "I'll add it later". Check that the key is set without printing it ([quickstart.md](references/quickstart.md#work-out-where-the-user-is) has the command). Never invent, print, echo, read back, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
 
