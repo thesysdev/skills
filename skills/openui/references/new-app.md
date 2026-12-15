@@ -55,8 +55,10 @@ Offer two ways, as a choice ([quickstart.md](quickstart.md#4-api-key-before-any-
 Then check the key without printing it:
 
 ```bash
-grep -qsE '^THESYS_API_KEY=.+' .env .env.local && echo "THESYS_API_KEY is set" || echo "THESYS_API_KEY is missing"
+command grep -qsE '^THESYS_API_KEY=.?[[:alnum:]]' .env .env.local && echo "THESYS_API_KEY is set" || echo "THESYS_API_KEY is missing"
 ```
+
+Keep `command`: some agents' shells wrap `grep`, and the wrapper fails when one of the two files doesn't exist, even if the key is in the other.
 
 Wait for the key before building. Never offer "I'll add it later", and never read the key back.
 

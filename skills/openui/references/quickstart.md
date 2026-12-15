@@ -20,8 +20,10 @@ Before asking anything, check what is already there, in the folder you started i
 Check the key without printing it:
 
 ```bash
-grep -qsE '^THESYS_API_KEY=.+' .env .env.local && echo "THESYS_API_KEY is set" || echo "THESYS_API_KEY is missing"
+command grep -qsE '^THESYS_API_KEY=.?[[:alnum:]]' .env .env.local && echo "THESYS_API_KEY is set" || echo "THESYS_API_KEY is missing"
 ```
+
+Keep `command`: some agents' shells wrap `grep`, and the wrapper fails when one of the two files doesn't exist, even if the key is in the other.
 
 The skill can't read the credit balance, so it can't warn about low credits before a request fails.
 
