@@ -1,6 +1,6 @@
 # Build a new generative UI app
 
-Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, send one test message, then offer to deploy. What to ask and when is in [quickstart.md](quickstart.md); this file has the build steps.
+Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with the CLI, have the user add an API key, customize it, and send one test message. What to ask and when is in [quickstart.md](quickstart.md); this file has the build steps.
 
 ## 1. Choose the starting point
 
@@ -107,11 +107,11 @@ That one message is the check. Offer these fuller checks, but run them only if t
 - Reload, and confirm the thread comes back.
 - Confirm `THESYS_API_KEY` appears in no client file.
 
-## 7. Done, then deploy
+## 7. Done
 
 The app is done when the first reply renders. Then say it's on a free model and offer the upgrade ([quickstart.md](quickstart.md#7-the-free-model-card)).
 
-Offer a preview deploy and follow [deploy.md](deploy.md) once the user agrees. Deploying is optional: keeping the app local is fine.
+Don't offer to deploy it. Follow [deploy.md](deploy.md) only when the user asks.
 
 ## Sources
 

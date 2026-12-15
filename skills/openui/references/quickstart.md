@@ -113,7 +113,7 @@ When the first reply renders on a model whose id ends in `-free`, say:
 
 When the app called a provider before, add one sentence: "Tempo used OpenAI's `gpt-6.2-sol` before, so your OpenAI key would keep it." If the user picks one, follow [models-and-credits.md](models-and-credits.md).
 
-Setup is done here. Offer a preview deploy ([deploy.md](deploy.md)), but don't require it.
+Setup is done here. Don't offer to deploy the app: follow [deploy.md](deploy.md) only when the user asks for it.
 
 ## Rules for this conversation
 
