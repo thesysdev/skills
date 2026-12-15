@@ -82,7 +82,7 @@ Say in one line why it's needed now, then ask how the user wants to create it. D
 >
 > How do you want to create the key?
 >
-> - **A. Sign in with your browser** (recommended): I open the sign-in page, you approve it, and the key is saved to `.env`.
+> - **A. Use CLI command** (recommended): I run it, you approve the sign-in in your browser, and the key is saved to `.env`.
 > - **B. Create it in the console:** you create the key in the Thesys Console and paste it into `.env`.
 
 When they answer, do only the one they picked:
@@ -153,7 +153,7 @@ Claude: [installs the skill, finds no app in the folder]
 Claude: What do you want to build with generative UI?                                → D. Domain-specific agent
 Claude: Which domain should the agent focus on?                                      → Workout planner
 Claude: [runs create --name workout-planner]
-        Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A. Sign in with your browser
+        Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A. Use CLI command
 Claude: Your browser is about to open. Approve the sign-in there, and I'll carry on once the key is saved.
         [runs generate-api-key in workout-planner, in the background]
 User:   [approves in the browser]
