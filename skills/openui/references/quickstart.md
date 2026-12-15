@@ -98,7 +98,8 @@ When they answer, do only the one they picked:
   - Add `--file .env.local` when the app keeps its key there.
   - It's done when it prints `THESYS_API_KEY written to .env`. It never prints the key. Check the key with the command above.
   - **If it says it needs an interactive shell,** no browser could open here, or the CLI is older than 0.6.5. Give the user the command to run instead, in its own `bash` block, starting with `cd <the app folder> &&`, and ask them to tell you when it's done. In Claude Code's desktop app, the block has a Run button that runs it in their Terminal panel.
-  - **If the sign-in is declined, fails or times out,** say so and ask whether to try again or use B. Don't run it again unasked: it opens their browser.
+  - **If the user clicks Deny,** the command stops with `Token exchange failed: authorization response from the server is an error`. Don't pass that on as it is. Say "You declined the sign-in. No key was created.", then ask whether to try again or use B.
+  - **If the sign-in fails another way or times out,** say what it printed and ask the same question. After any failed sign-in, don't run the command again unasked: it opens their browser.
 - **B.** Link https://console.thesys.dev/keys/create, open `.env` in their editor if you can, and ask them to tell you when the key is saved. Then check it.
 
 Then wait for the key. Don't build while you wait, and never offer "I'll add it later": with no key, nothing can be tested. In a remote or cloud workspace, the key must be in that workspace's environment; signing in on the user's laptop doesn't put it there.
