@@ -84,7 +84,7 @@ An `--example` scaffold has its own layout. Read its README before editing.
 Keep the scaffold's chat UI, threads, model switcher and starters. Write only what the domain needs: the instructions, the tools, the starter prompts, the welcome text and the app's name. In test runs, rebuilding parts the scaffold already had made builds take over five minutes.
 
 - **Tools:** add them to the agent the way the framework defines tools (`src/agent.ts` for LangGraph, `src/lib/tools.ts` for the Vercel AI SDK). The application executes them.
-- **Instructions:** put the app's own instructions in prompt options (`preamble`, `additionalRules`, `examples`), and pass them in `src/agent.ts`: `generateSystemPrompt({ cloud: true, library, promptOptions })`. The scaffold passes none. See [component-library.md](component-library.md#4-prompt-options).
+- **Instructions:** pass the app's own instructions as `instructions` in `src/agent.ts`: `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })`. The scaffold already passes `promptOptions`, which teach the model its component library, so keep them. To teach it new components, see [component-library.md](component-library.md#4-prompt-options).
 - **Components:** the scaffold renders `openuiLibrary`. To change what the model can draw, follow [component-library.md](component-library.md), then regenerate `src/generated/spec.json` from the new library.
 - **Chat UI:** layout, welcome screen, starters, and slots are in [agent-interface.md](agent-interface.md). Colors and dark mode are in [theming.md](theming.md).
 - **Models:** keep the free default model until the first reply renders, and don't ask the user to choose one before then. To switch later, follow [models-and-credits.md](models-and-credits.md).

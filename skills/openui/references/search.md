@@ -50,7 +50,7 @@ Errors look like `{ error: { message, type, param } }`:
 
 - `400`: the body is invalid. `message` is a list of every problem.
 - `401`: the key is missing or invalid.
-- `429`: the organization is out of credits, has reached a limit, or has billing suspended. Retrying does not help. Decide by `type` and show the user `message`, as in the error table in SKILL.md. Past the free monthly searches, search uses credits: a provider key (BYOK) doesn't pay for it. An organization with no credits gets `insufficient_balance` once its free searches are used up.
+- `429`: the organization has no credits, has reached a limit, or has billing suspended. Retrying does not help. Decide by `type` and show the user `message`, as in the error table in SKILL.md. Past the free monthly searches, search uses credits: a provider key (BYOK) doesn't pay for it. An organization with no credits gets `insufficient_balance` once its free searches are used up.
 - `500`: the search provider failed. Nothing is charged; retry once.
 
 ## Use as a tool

@@ -15,7 +15,7 @@ Before asking anything, check what is already there, in the folder you started i
 | Working on a free model | The key is set, and the model id ends in `-free`, Gateway's naming for free models | Step 7 |
 | Working on a paid model | The key is set, and the model id has no `-free` | Nothing to set up. Help with what the user asks |
 | Free limit hit | A request fails with `promotion_blocked` | [models-and-credits.md](models-and-credits.md) |
-| Out of credits | A request fails with `insufficient_balance` | [models-and-credits.md](models-and-credits.md#out-of-credits-insufficient_balance) |
+| No credits | A request fails with `insufficient_balance` | [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance) |
 
 Check the key without printing it:
 

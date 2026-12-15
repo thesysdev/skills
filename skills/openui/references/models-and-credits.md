@@ -14,7 +14,7 @@ Model ids are `{provider}/{model}`, and free ones end in `-free`. The full list 
 
 **The recommended frontier model** (checked 2026-12-15): `anthropic/claude-sonnet-5.5`, Claude Sonnet 5.5. Check the models page before suggesting it, and name it only here and in what you say to the user.
 
-**Switching** always means two things: change the model id where it lives, then send one test message and confirm it rendered.
+**Switching** always means two things: change the model id where it lives, then send one test message and confirm it rendered. Never change the model without telling the user.
 
 ## Free limit hit: `promotion_blocked`
 
@@ -32,7 +32,7 @@ Model ids are `{provider}/{model}`, and free ones end in `-free`. The full list 
 
 ### A. Credits
 
-Link https://console.thesys.dev/credits/add and ask the user to tell you when the credits are in. The skill can't read the balance, so take their word. Then switch to the recommended model and send the test message. Say that calls now bill to their credits. If the test fails with `insufficient_balance`, the credits haven't arrived: see [below](#out-of-credits-insufficient_balance).
+Link https://console.thesys.dev/credits/add and ask the user to tell you when the credits are in. The skill can't read the balance, so take their word. Then switch to the recommended model and send the test message. Say that calls now bill to their credits. If the test fails, see [below](#when-the-test-fails-after-a-switch).
 
 ### B. The user's own pick
 
@@ -49,21 +49,51 @@ Google      Gemini 4 Hydrogen   google/gemini-4-hydrogen
 Full list: https://www.openui.com/cloud/gateway/models
 ```
 
-A paid model needs credits, or a BYOK key for its provider. Once the user has one, switch and send the test message.
+A paid model needs credits, or a BYOK key for its provider. Once the user has one, switch and send the test message. If it fails, see [below](#when-the-test-fails-after-a-switch).
 
 ### C. The user's own provider key (BYOK)
 
-Suggest a model from that provider: the one the app used before, if any. An org admin adds the key at https://console.thesys.dev/byok/add?provider=openai (or `anthropic`, `google`); ask the user to tell you when it's saved. Then switch to that provider's id and send the test message.
+Suggest a model from that provider: the one the app used before, if any. An org admin adds the key at https://console.thesys.dev/byok/add?provider=openai (or `anthropic`, `google`); ask the user to tell you when it's saved. Then switch to that provider's id and send the test message. If it fails, see [below](#when-the-test-fails-after-a-switch).
 
 Tell the user that `anthropic/*` (or `openai/*`, `google/*`) calls now bill their own provider account. Web and image search, after the free monthly searches, and Autofix still use Thesys credits. The app keeps `THESYS_API_KEY`, with no other code change. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 
-## Out of credits: `insufficient_balance`
+## When the test fails after a switch
 
-Show Gateway's `message`, then:
+The app now uses a model that doesn't work, so every new chat fails. Don't switch the model back on your own. Tell the user that the app is failing, why, and the fix you suggest. Show Gateway's `message` as it is, then ask how they want to fix it:
 
-> Your credits ran out, so Tempo can't call paid models right now. Add credits to get it running again. Autopay can keep it running without manual recharges.
+> Tempo isn't working right now. Every message fails because your OpenAI key (BYOK) is failing: OpenAI rejected it.
+>
+> How do you want to fix it?
+>
+> - **A. Update your OpenAI key** (recommended): replace it on the BYOK page.
+> - **B. Use OpenUI Gateway credits instead:** remove the key and add credits. The model stays the same.
+> - **C. Go back to the free model for now:** it works right away, with limited quota.
 
-Link https://console.thesys.dev/credits/add, where both are. An app on BYOK can still get this error, because inbuilt tools and Autofix always use credits. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
+Leave out C when the free quota is used up. Say what failed, from the error:
+
+| After | Error | What to tell the user | Suggest |
+| --- | --- | --- | --- |
+| BYOK | `insufficient_balance` | Their key isn't being used, because Gateway found no active key for that provider in this organization | At https://console.thesys.dev/byok, check that the key is listed and active, in the same organization as the app's `THESYS_API_KEY` |
+| BYOK | `byok_key_rejected` | Their key is failing: the provider rejected it | Delete the old key at https://console.thesys.dev/byok, then add the new one at https://console.thesys.dev/byok/add |
+| BYOK | `byok_no_credit`, `byok_access_denied` | Their key is failing: their provider account has no credit, or no access to this model | Fix it in the provider's own console |
+| BYOK | `byok_rate_limited`, `byok_provider_unavailable` | Their provider is busy or down | Wait, then send the test once more |
+| Credits | `insufficient_balance` | No credits are present on this organization yet | At https://console.thesys.dev/credits, check that the credits are in the same organization as the app's `THESYS_API_KEY` |
+
+**Moving from BYOK to credits takes two steps.** While a provider key is active, Gateway uses it for that provider's models and never falls back to credits. So the user deletes the key at https://console.thesys.dev/byok and adds credits at https://console.thesys.dev/credits/add.
+
+## No credits: `insufficient_balance`
+
+Show Gateway's `message`, then say that no credits are present and ask how to continue. Don't say that credits ran out: a new organization may never have had any.
+
+> There are no credits on your organization, so Tempo can't use paid models right now. How do you want to continue?
+>
+> - **A. Use the free model** (recommended): no credits needed, with limited quota.
+> - **B. Add credits:** the model stays as it is. Autopay can top them up for you.
+> - **C. Bring your own key:** use your OpenAI, Anthropic or Google key.
+
+Recommend B instead, and list it first, when the app was already running on credits or the free quota is used up. For B, link https://console.thesys.dev/credits/add, where autopay is too. For C, see [above](#c-the-users-own-provider-key-byok).
+
+An app on BYOK can still get this error, because inbuilt tools and Autofix always use credits. Then only credits help. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
 
 ## Example: an existing app hits the free limit
 
