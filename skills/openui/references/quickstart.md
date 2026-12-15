@@ -113,7 +113,7 @@ Say in one short list what you built or changed, and what stayed the same.
 
 ### 6. One test message
 
-**First check a new app's model.** Most templates start on a free model. A few come with a paid one: `conversational-analytics`, `booking-assistant` and `document-comparison` use `openai/gpt-5.5` (checked 2026-12-15). If the [model id](models-and-credits.md#where-the-model-id-lives) doesn't end in `-free`, ask before you send anything. Never change it without asking:
+**First check a new app's model.** Ask this only if you scaffolded the app in this conversation. If the app was already there, keep its model and don't ask. Most templates start on a free model. A few come with a paid one: `conversational-analytics`, `booking-assistant` and `document-comparison` use `openai/gpt-5.5` (checked 2026-12-15). If the [model id](models-and-credits.md#where-the-model-id-lives) doesn't end in `-free`, ask before you send anything. Never change it without asking:
 
 > This template comes with GPT-5.5, a paid model. Which model should the app use?
 >
