@@ -8,6 +8,7 @@ Use this when an app should move off a free model, when a request fails with `pr
 | --- | --- |
 | An `openui create` scaffold | `src/lib/models.tsx`: `DEFAULT_MODEL`, and the list the model switcher shows. The chat route accepts only the ids in that list |
 | An existing app set up with this skill | `OPENUI_MODEL` in `.env` (see [existing-app.md](existing-app.md#3-point-the-backend-at-gateway)) |
+| An `--example` scaffold | Often `OPENUI_MODEL` in `.env`, with the default in the route that calls Gateway. Some set it in `src/lib/env.ts` or the agent's file: search the code for the default id |
 | Anything else | The `model` string in the route that calls Gateway |
 
 Model ids are `{provider}/{model}`, and free ones end in `-free`. The full list is at https://www.openui.com/cloud/gateway/models.

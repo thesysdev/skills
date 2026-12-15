@@ -130,7 +130,7 @@ Add packages with the project's package manager (`pnpm add`, `npm install`, …)
 
 ### Start on a free model
 
-New apps and integrations start on a free model, whose id ends in `-free`. Don't ask which model to use before the first reply renders; afterwards, offer the upgrade ([models-and-credits.md](references/models-and-credits.md)).
+New apps and integrations start on a free model, whose id ends in `-free`. Don't ask which model to use before the first reply renders, unless a new app's template comes with a paid model ([quickstart.md](references/quickstart.md#6-one-test-message)); afterwards, offer the upgrade ([models-and-credits.md](references/models-and-credits.md)).
 
 ### Port to Python from the JavaScript packages
 

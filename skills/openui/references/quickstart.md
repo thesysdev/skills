@@ -112,6 +112,15 @@ Say in one short list what you built or changed, and what stayed the same.
 
 ### 6. One test message
 
+**First check a new app's model.** Most templates start on a free model. A few come with a paid one: `conversational-analytics`, `booking-assistant` and `document-comparison` use `openai/gpt-5.5` (checked 2026-12-15). If the [model id](models-and-credits.md#where-the-model-id-lives) doesn't end in `-free`, ask before you send anything. Never change it without asking:
+
+> This template comes with GPT-5.5, a paid model. Which model should the app use?
+>
+> - **A. Free model** (recommended): Gemini 4 Hydrogen. No credits needed, with limited quota.
+> - **B. Keep GPT-5.5:** it needs credits, or your own OpenAI key.
+
+For A, set `google/gemini-4-hydrogen-free` and say that you did. For B, ask whether they want to add credits or bring their own key, and follow [models-and-credits.md](models-and-credits.md#a-credits) for the one they pick. Wait until it's in place before you test.
+
 Start the app, open it in a preview pane if there is one, and send one message that uses the app's main tool. It works when the reply streams in, builds up the UI live and finishes with no console errors. Tell the user what you sent and what came back.
 
 Offer the fuller checks in [new-app.md](new-app.md#6-run-and-verify) or [existing-app.md](existing-app.md#6-verify), but don't run them unasked. If the user's own dev server is still running the old code, say so and ask them to restart it.
@@ -129,7 +138,7 @@ Setup is done here. Don't offer to deploy the app: follow [deploy.md](deploy.md)
 ## Rules for this conversation
 
 - Every choice is a real question, asked as [How to ask](#how-to-ask) says.
-- Don't ask which model to use before the first reply renders. New apps and integrations start on a free model.
+- Don't ask which model to use before the first reply renders, unless a new app's template comes with a paid one (step 6). New apps and integrations start on a free model.
 - Never offer "I'll add the key later", and never build while waiting for the key.
 - Back up an existing app's files before editing them.
 - Don't list Gateway's benefits during setup. The free-model card says the one thing the user needs then.
