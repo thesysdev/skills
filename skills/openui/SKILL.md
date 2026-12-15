@@ -94,6 +94,7 @@ When the user has to do something in the Thesys Console, give them the page for 
 | The user needs to… | Link |
 | --- | --- |
 | Create an OpenUI Gateway API key | https://console.thesys.dev/keys/create |
+| Create a client API key, for the browser | https://console.thesys.dev/keys/create-client |
 | Add their own provider key (BYOK) | https://console.thesys.dev/byok/add?provider=openai, or `anthropic` or `google` |
 | Add credits or turn on autopay | https://console.thesys.dev/credits/add, with `?amount=25` only when the user named an amount |
 | Choose between credits and their own key | https://console.thesys.dev/home/frontier-models |
