@@ -46,6 +46,7 @@ export const openui = new OpenUIClient(); // reads THESYS_API_KEY
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   promptOptions: {
     preamble: "You build dashboards about the store's orders, customers, and refunds.",
@@ -59,7 +60,7 @@ export const dashboards = openui.defineDashboard({
 - `model`: `provider/model`. Use `google/gemini-4-neon-free`, the recommended dashboard model, unless the user picks another. See https://www.openui.com/docs/gateway/models.
 - `preamble`: describe the domain. Keep the library's `examples` and `additionalRules` unless the user wants a different style.
 - `maxToolRounds`: how many rounds of tool calls the model may make before it must write the dashboard. Default on OpenUI Cloud: 20. With `0` the model calls no data tool directly, but still saves and runs its scripts.
-- `reasoningEffort`: how much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.
+- `reasoningEffort`: how much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`. Use `"low"` with `google/gemini-4-neon-free` (or paid `google/gemini-4-neon`); leave it unset for other models unless the user asks.
 - `OpenUIClient` also takes `apiKey`, `baseUrl`, and `appId` (separates apps that share one key). Dashboards belong to the client's app: a client without `appId` only reaches dashboards made without one, so keep `appId` once users have dashboards made with it.
 
 Generate the spec from a file that re-exports the library, and run it before `dev` and `build`:
