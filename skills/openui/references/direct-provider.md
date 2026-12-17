@@ -11,7 +11,7 @@ Follow the other references as usual ([new-app.md](new-app.md), [existing-app.md
 | API key | You run `generate-api-key` with the user's OK, and they sign in, for `THESYS_API_KEY` | No `generate-api-key` and no `THESYS_API_KEY`. The user adds their provider key (for example `OPENAI_API_KEY`) to `.env` themselves. |
 | Client | OpenAI client with `baseURL: "https://api.thesys.dev/v1"` | The provider's own client with its default base URL |
 | Model ids | `{provider}/{model}`, such as `openai/gpt-6.2-sol` | The provider's own ids, such as `gpt-6.2-sol`. Gateway's free models do not apply. |
-| System prompt | `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })` | `generateSystemPrompt({ library, promptOptions })`. No `cloud`, no `instructions`. |
+| System prompt | `generateSystemPrompt({ library, promptOptions })` | The same: `generateSystemPrompt({ library, promptOptions })` |
 | Conversation storage | Gateway conversations: `useOpenuiCloudStorage`, frontend tokens, `@openuidev/server` history helpers | App-owned only: `restStorage` or a custom `ChatStorage` ([agent-interface.md](agent-interface.md#choose-conversation-storage)), or in memory |
 | Correction | Gateway corrects while streaming | None |
 | Reliability Monitoring | Automatic | DevTools in development only |
@@ -54,7 +54,7 @@ const systemPrompt = generateSystemPrompt({
 });
 ```
 
-- This is the full prompt; the app sends it as the first `system` message on every request.
+- This is the same prompt the app sends through Gateway; the app sends it as the first `system` message on every request.
 - Every prompt option works, including `tools`, `toolCalls`, and `bindings` (see [component-library.md](component-library.md#4-prompt-options)).
 - Generate the spec the same way as with Gateway: `npx @openuidev/cli@latest generate src/lib/openui.tsx --spec --out src/lib/openui.spec.json`. No key is needed.
 
@@ -85,14 +85,14 @@ In the default (LangGraph) scaffold:
 
 1. `src/agent.ts`:
    - Build `ChatOpenAI` with `apiKey: process.env.OPENAI_API_KEY` and no `configuration.baseURL`.
-   - Replace the prompt with `generateSystemPrompt({ library, promptOptions })`.
+   - Keep the prompt: `generateSystemPrompt({ library, promptOptions })` is the same without Gateway.
    - Remove the `afterAgent` middleware that saves the turn to Gateway.
 2. `src/lib/models.tsx`: use the provider's model ids, and remove the free-model entries.
 3. `src/components/cloud-chat.tsx`: remove `useOpenuiCloudStorage`, and pass `restStorage(...)`, a custom `ChatStorage`, or no `storage`.
 4. Delete `src/app/api/frontend-token/route.ts`, and remove `@openuidev/server` with the package manager.
 5. `.env.example`: replace `THESYS_API_KEY`, `DEMO_USER_ID`, and `APP_ID` with the provider key.
 
-With `--backend-framework vercel-ai-sdk`, change `src/app/api/chat/route.ts` to `createOpenAI({ apiKey: process.env.OPENAI_API_KEY }).chat(model)`, use the full prompt, and make the same storage and `.env` changes.
+With `--backend-framework vercel-ai-sdk`, change `src/app/api/chat/route.ts` to `createOpenAI({ apiKey: process.env.OPENAI_API_KEY }).chat(model)`, keep the prompt, and make the same storage and `.env` changes.
 
 ## Tell the user
 

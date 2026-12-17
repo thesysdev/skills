@@ -78,12 +78,10 @@ const completion = await gateway.chat.completions.create({
   messages: [
     {
       role: "system",
-      content: generateSystemPrompt({
-        cloud: true,
-        library: library as LibrarySpec,
-        promptOptions,
-        instructions: appPrompt,
-      }),
+      content: [
+        generateSystemPrompt({ library: library as LibrarySpec, promptOptions }),
+        appPrompt,
+      ].join("\n\n"),
     },
     ...messages,
   ],
@@ -93,10 +91,10 @@ const completion = await gateway.chat.completions.create({
 
 - **The model id lives in `OPENUI_MODEL`.** Add `OPENUI_MODEL=google/gemini-4-hydrogen-free` to `.env` and to `.env.example`, so the first test runs on a free model and switching later is a one-line change ([models-and-credits.md](models-and-credits.md)). Note the model the app used before: the free-model card offers it back.
 - Model ids are `{provider}/{model}`: `gpt-6.2-sol` becomes `openai/gpt-6.2-sol`. An env var holding a bare id needs the prefix too.
-- If the app already has a system prompt, pass it as `instructions` (`appPrompt` above). Remove lines that ask for Markdown or plain-prose answers; they conflict with OpenUI Lang.
+- If the app already has a system prompt, append it after the OpenUI prompt (`appPrompt` above). Remove lines that ask for Markdown or plain-prose answers; they conflict with OpenUI Lang.
 - Keep the existing message history, streaming, and tool loop. If the route did not stream, make it stream, so the UI builds up as it arrives.
 - If the route wraps the stream with Autofix (`createAutofix`), remove the wrapper: Gateway corrects the output while it streams. `toResponse()` returned Chat Completions SSE; return the same format yourself (see [gateway.md](gateway.md#stream-to-the-browser)), so the browser's adapter keeps working.
-- If the app is an OpenUI app that calls its provider directly, replace its full prompt (`library.prompt()`, or `generateSystemPrompt` without `cloud`) with the `cloud: true` prompt, and remove any home-grown parse-and-retry correction loop. Send exactly one OpenUI prompt per request.
+- If the app is an OpenUI app that calls its provider directly, keep its prompt (`library.prompt()` or `generateSystemPrompt`) and change only the client. Remove any home-grown parse-and-retry correction loop. Send exactly one OpenUI prompt per request.
 - Once the Gateway path passes its checks, remove `OPENAI_API_KEY` and other provider keys the app no longer uses from `.env.example`.
 
 The key is already in the app's environment from step 1; see "Never handle API keys" in [SKILL.md](../SKILL.md#never-handle-api-keys). [gateway.md](gateway.md) covers models, BYOK, history, tools, and security.
@@ -196,11 +194,11 @@ The steps above use React. For other frameworks:
 - **Skip the React parts:** the `src/lib/openui.tsx` and `prompt-options.ts` files from step 2, the `@openuidev/react-*` packages, the React UI stylesheet, and the React snippets in step 4. Steps 1, 3, and 5 apply unchanged.
 - **The built-in libraries are React-only.** Define a small custom library with `@openuidev/vue-lang`, `@openuidev/svelte-lang`, or `@openuidev/angular-lang` (see [component-library.md](component-library.md)).
 - **Matching examples:** start from `examples/app-frameworks/vue`, `svelte`, or `angular` in the OpenUI repo. They show the renderer, action handling, and how the server builds the prompt from the same library. Their chat state is TanStack AI (`createChat`, `useChat`, `injectChat`), and their server runs the app's tools with the `openai` SDK's `client.chat.completions.runTools()`.
-- **The spec:** in SvelteKit, the server route can import the library itself (SvelteKit loads `.svelte` files on the server) and call `generateSystemPrompt({ cloud: true, library: library.toSpec(), promptOptions })`, as the Svelte example does. Otherwise: `npx @openuidev/cli@latest generate` loads React library files. It cannot load a library that imports `.vue` or `.svelte` files (it fails with `No loader is configured for ".vue" files`) or reads `import.meta.env` (it fails with `Cannot read properties of undefined (reading 'DEV')`). For other frameworks, follow the example:
+- **The spec:** in SvelteKit, the server route can import the library itself (SvelteKit loads `.svelte` files on the server) and call `generateSystemPrompt({ library: library.toSpec(), promptOptions })`, as the Svelte example does. Otherwise: `npx @openuidev/cli@latest generate` loads React library files. It cannot load a library that imports `.vue` or `.svelte` files (it fails with `No loader is configured for ".vue" files`) or reads `import.meta.env` (it fails with `Cannot read properties of undefined (reading 'DEV')`). For other frameworks, follow the example:
   - Keep the component schemas and prompt options in a shared file with no framework code.
   - In the browser, build the library with the framework package's `createLibrary`.
   - On the server, build the same library with `createLibrary` and `defineComponent` from `@openuidev/lang-core`, passing `component: null` for each component.
-  - Pass `library.toSpec()` and the prompt options to `generateSystemPrompt({ cloud: true, library, promptOptions })`.
+  - Pass `library.toSpec()` and the prompt options to `generateSystemPrompt({ library, promptOptions })`.
 
   ```ts
   // shared/openui-schema.ts: no framework code; imported by browser and server
@@ -231,7 +229,7 @@ The steps above use React. For other frameworks:
   });
   const library = createLibrary({ root: "Response", components: [root, ...blocks] });
 
-  export const systemPrompt = generateSystemPrompt({ cloud: true, library: library.toSpec(), promptOptions });
+  export const systemPrompt = generateSystemPrompt({ library: library.toSpec(), promptOptions });
   ```
 
   The browser builds the same `Response` root and blocks with the framework package's `defineComponent`, using real components. Names, descriptions, and prop schemas must match exactly.

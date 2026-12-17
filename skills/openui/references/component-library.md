@@ -152,7 +152,7 @@ Prompt options shape what the model is taught. Keep them in a file with no compo
 | `editMode` | Teaches answering with only the changed statements |
 | `inlineMode` | Teaches prose with fenced OpenUI Lang |
 
-- **With Gateway (`cloud: true`),** only `examples`, `preamble`, and `additionalRules` are sent. Pass them as `promptOptions`, because the spec file does not carry them.
+- **Pass them as `promptOptions`,** because the spec file does not carry them. Gateway takes the same prompt as a direct provider call, so every option is sent.
 - **Enable only what the app can run:**
   - `Query` / `Mutation` need a `toolProvider` on the renderer.
   - Every tool descriptor must match a real tool the app executes and authorizes. Never advertise a tool only in the prompt.
@@ -161,7 +161,7 @@ Prompt options shape what the model is taught. Keep them in a file with no compo
 
 ### Live data with `Query` and `Mutation`
 
-Teaching `Query`, `Mutation`, `$variables`, and `@Run` uses the `tools`, `toolCalls`, and `bindings` options, which only the **full prompt** (`generateSystemPrompt` without `cloud`) sends. `cloud: true` does not send them. Use `generateSystemPrompt({ library, promptOptions })` without `cloud` for apps that need live data in generated UI.
+Teaching `Query`, `Mutation`, `$variables`, and `@Run` uses the `tools`, `toolCalls`, and `bindings` options. `generateSystemPrompt({ library, promptOptions })` sends them, with or without Gateway. `cloud: true` does not, so do not use it.
 
 1. **Describe each tool in the prompt options:**
 
@@ -240,7 +240,7 @@ import library from "@/lib/openui.spec.json";
 
 import { promptOptions } from "@/lib/prompt-options";
 
-const systemPrompt = generateSystemPrompt({ cloud: true, library: library as LibrarySpec, promptOptions });
+const systemPrompt = generateSystemPrompt({ library: library as LibrarySpec, promptOptions });
 ```
 
 Browser, with the same library:
