@@ -68,7 +68,7 @@ If the user names a model provider, BYOK lets them keep it while using Gateway.
 
 During setup, don't recite this list. The quickstart's free-model card says the one thing the user needs then: the app is on a free model with limited quota, and credits or their own provider key unlock frontier models.
 
-For prices, link https://www.openui.com/docs/gateway/pricing-credits. Do not quote prices.
+Never state a price, a rate, or a cost estimate: not Gateway's, and not a model provider's own list price. Prices change, and a number from memory is often wrong. Link https://www.openui.com/docs/gateway/pricing-credits instead. Saying what is free (free models, the free monthly searches) is fine.
 
 ### Run the CLI with the project's package runner
 
