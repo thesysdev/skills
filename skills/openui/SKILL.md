@@ -1,6 +1,6 @@
 ---
 name: openui
-description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
+description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, OpenUI Reliability (including a prompt the user copied from the Console's Errors page), the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
 ---
 
 # OpenUI
@@ -42,7 +42,7 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
 | Build live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
-| Fix broken or blank renders, or monitor errors in production | [references/reliability.md](references/reliability.md) |
+| Fix broken or blank renders, monitor errors in production, or act on a prompt copied from the Console's Errors page ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
 | Read or write OpenUI Lang by hand | [references/openui-lang.md](references/openui-lang.md) |
 | Start from a maintained example | [references/examples.md](references/examples.md) |
