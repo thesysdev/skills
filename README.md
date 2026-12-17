@@ -15,6 +15,7 @@ Once installed, try prompts such as:
 - "Start a new OpenUI app with the shadcn design system."
 - "Add generative UI to my assistant-ui chat."
 - "Move my OpenAI Chat Completions backend to OpenUI Gateway."
+- "My OpenUI calls return 429 — what do I do?"
 - "Build a custom OpenUI component library for these domain objects."
 - "Add an agent that builds live dashboards from our orders data."
 - "Deploy this app and give me a preview URL."
@@ -31,6 +32,7 @@ Once installed, try prompts such as:
 | [`models-and-credits.md`](skills/openui/references/models-and-credits.md) | Where the model id lives, moving off a free model (credits, another model, or BYOK), and out-of-credits errors |
 | [`gateway.md`](skills/openui/references/gateway.md) | Gateway with Chat Completions: client setup, BYOK, the system prompt, conversation storage, tools, and security |
 | [`gateway-responses.md`](skills/openui/references/gateway-responses.md) | Apps that already use the Responses API: history models and hosted tools |
+| [`errors.md`](skills/openui/references/errors.md) | Dashboard, artifact, Reliability, and CLI key-setup errors: what to fix in code and when to hand off one console action |
 | [`direct-provider.md`](skills/openui/references/direct-provider.md) | Apps that call their own model provider directly: provider client, full prompt, app-owned storage |
 | [`autofix.md`](skills/openui/references/autofix.md) | Correcting OpenUI Lang when inference stays with the user's provider |
 | [`search.md`](skills/openui/references/search.md) | Web and image search: the Responses API's built-in tools, the Search API endpoints for an agent's own search tools, and the free search quota |

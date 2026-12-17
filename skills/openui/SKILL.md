@@ -36,6 +36,7 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Connect a backend to OpenUI Gateway | [references/gateway.md](references/gateway.md) |
 | Move off a free model, switch models, or fix a credits error | [references/models-and-credits.md](references/models-and-credits.md) |
 | Keep an app that already uses the Responses API | [references/gateway-responses.md](references/gateway-responses.md) |
+| Debug a dashboard, artifact, Reliability or CLI key-setup error | [references/errors.md](references/errors.md) |
 | Add web search or image search to an agent (Responses API built-in tools, or the Search API endpoints) | [references/search.md](references/search.md) |
 | Define or change the components the model can use | [references/component-library.md](references/component-library.md) |
 | Customize the Agent Interface chat UI: layout, slots, storage, adapters | [references/agent-interface.md](references/agent-interface.md) |
@@ -121,6 +122,10 @@ A refused request carries an `error` with a `type` and a `message`. A streaming 
 | `internal_server_error`, `api_error`, any `5xx` | A Gateway-side failure | Retry once. If it persists, give the user the request id to report; no Console page fixes it |
 
 Older organizations may see `ERR_QUOTA_EXCEEDED` (plan limit: [Plans](https://console.thesys.dev/plans)), `ERR_BILLING_THRESHOLD_EXCEEDED` (spend limit or prepaid credits: [Credits](https://console.thesys.dev/credits)), or `ERR_FREE_MODEL_LIMIT` (free-model allowance). Invoices and payment methods are on [Plans & Billing](https://console.thesys.dev/plans-and-billing). Only organization admins can open Credits, Limits, and Plans & Billing; ask the user to involve an admin if they cannot.
+
+### When a human must act: one URL
+
+Fix code-side problems yourself. Keep the error message separate from your advice. If your recommended action requires the console, give one exact HTTPS console URL and one sentence saying what to click. Follow the [handoff steps](references/errors.md#hand-off-to-the-human).
 
 ### Keep what an existing app already has
 
