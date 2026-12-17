@@ -42,7 +42,7 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
 | Build live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
-| Fix broken or blank renders, monitor errors in production, or act on a prompt copied from the Console's Errors page ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
+| Fix broken or blank renders, make an app reliable in production (Gateway or the Autofix API), monitor its errors, or act on a prompt copied from the Console's Errors page ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
 | Read or write OpenUI Lang by hand | [references/openui-lang.md](references/openui-lang.md) |
 | Start from a maintained example | [references/examples.md](references/examples.md) |
