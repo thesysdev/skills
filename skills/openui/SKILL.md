@@ -1,6 +1,6 @@
 ---
 name: openui
-description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
+description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, OpenUI Reliability (including a prompt the user copied from the OpenUI Console), the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
 ---
 
 # OpenUI
@@ -42,13 +42,28 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
 | Build live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
-| Fix broken or blank renders, or monitor errors in production | [references/reliability.md](references/reliability.md) |
+| Fix broken or blank renders, make an app reliable in production (Gateway or the Autofix API), monitor its errors, or act on a prompt copied from Reliability in the OpenUI Console ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
 | Read or write OpenUI Lang by hand | [references/openui-lang.md](references/openui-lang.md) |
 | Start from a maintained example | [references/examples.md](references/examples.md) |
 | Render generative UI in a native iOS or macOS app (SwiftUI) | [references/ios.md](references/ios.md) |
 | Render generative UI in a native Android app (Jetpack Compose) | [references/android.md](references/android.md) |
 | Answer in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp with interactive cards | [references/channels.md](references/channels.md) |
+
+## OpenUI Cloud features
+
+Short definitions of the OpenUI Cloud features. The Read column links to the details.
+
+| Feature | What it is | Read |
+| --- | --- | --- |
+| **Gateway** | The API the app sends model calls to (`https://api.thesys.dev/v1`). It serves many models, repairs broken OpenUI Lang while it streams (Autofix), and tracks every error. | [gateway.md](references/gateway.md) |
+| **BYOK** | Gateway with the user's own OpenAI, Anthropic, or Google key, billed by that provider. | [models-and-credits.md](references/models-and-credits.md) |
+| **Credits** | The prepaid balance on Gateway. It pays for Autofix API calls, inbuilt tools, and models that are not free or on BYOK. | [models-and-credits.md](references/models-and-credits.md) |
+| **Autofix** | Repair of broken OpenUI Lang before it renders. Gateway runs it on every streaming request, at no extra cost. | [reliability.md](references/reliability.md) |
+| **Autofix API** | Autofix for an app that keeps calling its own provider: the app sends each finished program for repair. | [autofix.md](references/autofix.md) |
+| **Reliability** | The OpenUI Console page for an app's errors: https://console.thesys.dev/reliability. Tabs: **Monitor** (every error, with its outcome and request), **Debug** (Suggested fixes), and **Autofix** (what Autofix repaired). | [reliability.md](references/reliability.md) |
+| **Suggested fixes** | The Debug tab's cards, one per recurring problem that Autofix can't repair (a rejected setting, an unknown model id, a limit), each with the change to make and a **Copy prompt** button for the coding agent (**Fix with agent**). Built from Gateway and Autofix API requests only. | [reliability.md](references/reliability.md#fix-with-agent) |
+| **Observability SDK** | `@openuidev/observability-cloud`, in the browser: tracks every render, including the ones that worked, so Reliability shows the real failure rate. Monitoring only: no repair and no Suggested fixes. | [reliability.md](references/reliability.md#connect-your-data) |
 
 ## Rules
 
@@ -62,7 +77,7 @@ Route model calls through OpenUI Gateway, part of OpenUI Cloud. What it does:
 - **Free models** for development, with usage limits. See https://www.openui.com/cloud/gateway/models.
 - **Free searches.** 200 web searches and 200 image searches a month, on any model. With a free model too, an agent with search costs nothing. See [references/search.md](references/search.md).
 - **Many models through one API.** Switching models means changing the model id.
-- **BYOK.** An OpenAI, Anthropic, or Google key can be used through Gateway. It covers model inference only: inbuilt tools such as web and image search, and Autofix, use credits (web and image search after the free monthly searches; see [references/search.md](references/search.md)).
+- **BYOK.** An OpenAI, Anthropic, or Google key can be used through Gateway. It covers model inference only: inbuilt tools such as web and image search, and Autofix API calls, use credits (web and image search after the free monthly searches; see [references/search.md](references/search.md)).
 
 If the user names a model provider, BYOK lets them keep it while using Gateway.
 
@@ -114,7 +129,7 @@ A refused request carries an `error` with a `type` and a `message`. A streaming 
 | --- | --- | --- |
 | `limit_exceeded` | A plan limit (API calls) or the org's spend limit; the `message` says which | [Limits](https://console.thesys.dev/limits) shows every limit and when it resets. Plan limit: change the plan at [Plans](https://console.thesys.dev/plans); it counts every call, so switching models or using BYOK does not help. Spend limit: raise it at [Credits](https://console.thesys.dev/credits); it pauses only requests billed to credits, so models on the user's own provider key ([BYOK](https://console.thesys.dev/byok)) keep working |
 | `promotion_blocked` | A free-model allowance ran out; the `message` gives the reset time | Wait for the reset, or switch to a paid model (billed to credits) or the user's own provider key ([add one](https://console.thesys.dev/byok/add?from=agent)). [models-and-credits.md](references/models-and-credits.md) has the three choices to offer and how to switch |
-| `insufficient_balance`, `org_blocked` | No credits present, or only free models allowed | [Add credits](https://console.thesys.dev/credits/add?from=agent), where the user can also turn on autopay. Suggest [BYOK](https://console.thesys.dev/byok/add?from=agent) only when a model was refused: inbuilt tools and Autofix always use credits |
+| `insufficient_balance`, `org_blocked` | No credits present, or only free models allowed | [Add credits](https://console.thesys.dev/credits/add?from=agent), where the user can also turn on autopay. Suggest [BYOK](https://console.thesys.dev/byok/add?from=agent) only when a model was refused: inbuilt tools and Autofix API calls always use credits |
 | `org_inactive`, `enrollment_incomplete` | Billing is paused or not set up | [Credits](https://console.thesys.dev/credits) |
 | `invalid_api_key`, `authentication_error`, `permission_error` on the API key (`401` or `403`) | The key is missing, wrong, revoked, or unknown. A key the user just rotated can get either status | With the user's OK, run `npx @openuidev/cli@latest generate-api-key` so they can sign in and get a new key ([details](references/quickstart.md#4-api-key-before-any-build-or-integration-code)), or have them [create one](https://console.thesys.dev/keys/create?from=agent). A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
 | starts with `byok_` | It came from the user's own provider account, not from Gateway | `byok_key_rejected`: replace the key. Delete the old one at [BYOK](https://console.thesys.dev/byok), then [add the new one](https://console.thesys.dev/byok/add?from=agent). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: back off and retry. Gateway never falls back from a failing key to credits: to use credits instead, the user deletes the key first |
@@ -151,7 +166,7 @@ OpenUI ships JavaScript packages. For a Python backend, read the matching JavaSc
 | `@openuidev/assistant-ui` | Rendering OpenUI tool calls in assistant-ui |
 | `@openuidev/react-email` | Component library for generated emails |
 | `@openuidev/devtools` | Development widget for inspecting streams and errors |
-| `@openuidev/observability-cloud` | Reliability Monitoring for apps that use neither Gateway nor Autofix |
+| `@openuidev/observability-cloud` | The Observability SDK: tracks every render in Reliability, for apps that use neither Gateway nor the Autofix API, or for the full failure rate |
 | `@openuidev/cli` | `create`, `generate-api-key`, `generate`, `deploy`, `feedback` |
 | `OpenUI` (Swift package, from the openui repository) | SwiftUI renderer and macros; `OpenUILang` is its parser alone |
 | `com.openui:openui-compose` + plugin `com.openui` | Jetpack Compose renderer, KSP processor, and spec export |

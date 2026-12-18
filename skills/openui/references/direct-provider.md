@@ -13,8 +13,8 @@ Follow the other references as usual ([new-app.md](new-app.md), [existing-app.md
 | Model ids | `{provider}/{model}`, such as `openai/gpt-6.2-sol` | The provider's own ids, such as `gpt-6.2-sol`. Gateway's free models do not apply. |
 | System prompt | `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })` | `generateSystemPrompt({ library, promptOptions })`. No `cloud`, no `instructions`. |
 | Conversation storage | Gateway conversations: `useOpenuiCloudStorage`, frontend tokens, `@openuidev/server` history helpers | App-owned only: `restStorage` or a custom `ChatStorage` ([agent-interface.md](agent-interface.md#choose-conversation-storage)), or in memory |
-| Correction | Gateway corrects while streaming | None |
-| Reliability Monitoring | Automatic | DevTools in development only |
+| Correction | Gateway corrects while streaming | None, unless the app adds the Autofix API ([autofix.md](autofix.md)) |
+| Reliability | Automatic | None, unless the app adds the Autofix API or the Observability SDK ([reliability.md](reliability.md#connect-your-data)). DevTools in development |
 
 Everything else is unchanged: the component library, rendering, actions, artifacts, theming, and deploy.
 
@@ -96,8 +96,8 @@ With `--backend-framework vercel-ai-sdk`, change `src/app/api/chat/route.ts` to 
 
 ## Tell the user
 
-- What they give up: no correction while streaming (the renderer drops only the broken piece and renders the rest), no provider fallbacks, no free models, and no Reliability Monitoring.
-- That they can switch later: Gateway with BYOK keeps their provider account, or Autofix adds correction to their own provider ([autofix.md](autofix.md)).
+- What they give up: no correction while streaming (the renderer drops only the broken piece and renders the rest), no provider fallbacks, no free models, and no Reliability or Suggested fixes, unless they add the Autofix API or the Observability SDK.
+- That they can switch later: Gateway with BYOK keeps their provider account, or the Autofix API adds correction to their own provider ([autofix.md](autofix.md)).
 
 ## Verify
 
