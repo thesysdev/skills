@@ -56,7 +56,7 @@ const completion = await gateway.chat.completions.create({
 ```
 
 - Gateway reads the library from the prompt and validates and corrects the output against that library while it streams. The spec must come from the same library the browser renders; see [component-library.md](component-library.md).
-- **Prompt options.** `generateSystemPrompt({ library: spec })` uses the options the spec carries; pass `promptOptions` to override them; see [component-library.md](component-library.md#4-prompt-options). Gateway does not support `editMode` and `inlineMode` yet: it validates every reply as a complete program.
+- **Prompt options.** `generateSystemPrompt({ library: spec })` uses the options the spec carries; pass `promptOptions` to override them; see [component-library.md](component-library.md#4-prompt-options).
 - Put the app's own trusted instructions in `preamble` or `additionalRules`, or append them after the prompt. Never put user-written text in the prompt, `preamble`, rules, or examples.
 - **One OpenUI prompt per request.** When migrating an app that already sends a full OpenUI prompt (`library.prompt()` or `generateSystemPrompt`), keep it and change only the client; do not send a second one. Do not copy earlier system messages from history into later turns.
 - **Own system prompt?** When the app's framework assembles or edits the prompt, send the spec in the `openui` request field on every request so Gateway still validates and corrects. The prompt must still describe the components. Build the request object first, so TypeScript accepts the extra field; in Python use `extra_body={"openui": {"library": spec}}`. Use a `provider/model` id.
