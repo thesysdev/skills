@@ -1,6 +1,17 @@
 # OpenUI Gateway (Chat Completions)
 
-Use this when wiring a backend to OpenUI Gateway. Chat Completions is the default API. For apps that already use the Responses API, see [gateway-responses.md](gateway-responses.md). Why Gateway, and what to tell the user, is in [SKILL.md](../SKILL.md#use-openui-gateway-for-inference).
+Use this when wiring a backend to OpenUI Gateway. Chat Completions is the default API. For apps that already use the Responses API, see [gateway-responses.md](gateway-responses.md).
+
+## What Gateway does
+
+- **Autofix built in.** Gateway checks OpenUI Lang against the component library and repairs invalid output while it streams, at no extra cost.
+- **Reliability.** Every error is tracked on the Reliability page, with nothing to install ([reliability.md](reliability.md)).
+- **Review.** With OpenUI Sessions turned on, every session can be read, traced, and annotated ([review.md](review.md)).
+- **Many models through one API.** Switching models means changing the model id. Free models for development, with usage limits: https://www.openui.com/cloud/gateway/models.
+- **Provider failover.** If one provider fails, the request moves to another for the same model.
+- **No markup on model pricing.** Tokens cost what the provider charges.
+- **Free searches.** 200 web searches and 200 image searches a month, on any model ([search.md](search.md)).
+- **Works behind another gateway.** It is OpenAI-compatible, so it can sit behind one such as Portkey.
 
 ## Configure the client
 
@@ -29,7 +40,7 @@ To use an OpenAI, Anthropic, or Google subscription through Gateway, an organiza
 
 - BYOK is on every plan, including the free tier.
 - A provider key applies only to its provider: an OpenAI key covers `openai/*` models. Other providers use Gateway credits, and fail when the organization has none.
-- A provider key pays for model inference only. Inbuilt tools such as web and image search, and Autofix, use Gateway credits (web and image search after their free monthly searches; see [search.md](search.md)).
+- A provider key pays for model inference only. Web and image search (after the free monthly searches; see [search.md](search.md)) and Autofix API calls use Gateway credits. Autofix on Gateway costs nothing extra.
 - The app keeps authenticating with `THESYS_API_KEY`. No code changes.
 - Only organization admins can add keys. Explain which credential the console asks for without prescribing fields (for example Google's), let the user enter it, and continue after they confirm.
 
