@@ -2,6 +2,8 @@
 
 Use this after the user picks the Autofix API, so the app keeps calling its own provider ([reliability.md](reliability.md#get-the-errors-in) has the choice). Autofix repairs invalid OpenUI Lang after the model has generated it. The provider, keys, and agent framework stay as they are.
 
+"Keep my provider" alone is not a refusal of Gateway: Gateway with BYOK also keeps the user's provider account. Mention that option once. Use the Autofix API when the user still wants to call the provider directly, or when the request is clear that it should (for example "without changing providers" in an app that calls its provider directly). Mention the Gateway alternative in your reply.
+
 Autofix needs:
 
 - `THESYS_API_KEY` on the server, created by the user (see [SKILL.md](../SKILL.md#never-handle-api-keys));
