@@ -152,7 +152,7 @@ Prompt options shape what the model is taught. Keep them in a file with no compo
 | `editMode` | Teaches answering with only the changed statements |
 | `inlineMode` | Teaches prose with fenced OpenUI Lang |
 
-- **Pass them as `promptOptions`,** because the spec file does not carry them. Gateway takes the same prompt as a direct provider call, so every option is sent.
+- **Export them from the library entry** so `openui generate --spec` writes them into the spec, and `generateSystemPrompt({ library: spec })` uses them. Options passed as `promptOptions` override the spec's key by key. On Gateway, `editMode` and `inlineMode` are not supported yet.
 - **Enable only what the app can run:**
   - `Query` / `Mutation` need a `toolProvider` on the renderer.
   - Every tool descriptor must match a real tool the app executes and authorizes. Never advertise a tool only in the prompt.
