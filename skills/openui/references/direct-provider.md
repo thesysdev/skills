@@ -13,8 +13,7 @@ Follow the other references as usual ([new-app.md](new-app.md), [existing-app.md
 | Model ids | `{provider}/{model}`, such as `openai/gpt-6.2-sol` | The provider's own ids, such as `gpt-6.2-sol`. Gateway's free models do not apply. |
 | System prompt | `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })` | `generateSystemPrompt({ library, promptOptions })`. No `cloud`, no `instructions`. |
 | Conversation storage | Gateway conversations: `useOpenuiCloudStorage`, frontend tokens, `@openuidev/server` history helpers | App-owned only: `restStorage` or a custom `ChatStorage` ([agent-interface.md](agent-interface.md#choose-conversation-storage)), or in memory |
-| Correction | Gateway corrects while streaming | None, unless the app adds the Autofix API ([autofix.md](autofix.md)) |
-| Reliability | Automatic: every request tracked, Autofix, and Suggested fixes | The Autofix API for repair and Suggested fixes, plus the observability SDK for the full failure rate ([reliability.md](reliability.md#get-the-errors-in)). DevTools in development |
+| Repair and error tracking | Built in | See [reliability.md](reliability.md#get-the-errors-in). DevTools in development |
 
 Everything else is unchanged: the component library, rendering, actions, artifacts, theming, and deploy.
 
@@ -97,7 +96,7 @@ With `--backend-framework vercel-ai-sdk`, change `src/app/api/chat/route.ts` to 
 ## Tell the user
 
 - What they give up: no correction while streaming (the renderer drops only the broken piece and renders the rest), no provider fallbacks, no free models, and no Suggested fixes, unless they add the Autofix API.
-- That they can switch later: Gateway with BYOK keeps their provider account, or Autofix adds correction to their own provider ([autofix.md](autofix.md)).
+- What Gateway or the Autofix API would add ([reliability.md](reliability.md#get-the-errors-in)).
 
 ## Verify
 
