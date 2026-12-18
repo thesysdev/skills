@@ -50,6 +50,21 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Render generative UI in a native Android app (Jetpack Compose) | [references/android.md](references/android.md) |
 | Answer in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp with interactive cards | [references/channels.md](references/channels.md) |
 
+## OpenUI Cloud features
+
+Each feature is defined once here. References link here instead of explaining it again.
+
+| Feature | What it is | Read |
+| --- | --- | --- |
+| **Gateway** | The API the app sends model calls to (`https://api.thesys.dev/v1`). It serves many models, repairs broken OpenUI Lang while it streams (Autofix), and tracks every request. | [gateway.md](references/gateway.md) |
+| **BYOK** | Gateway with the user's own OpenAI, Anthropic, or Google key, billed by that provider. | [models-and-credits.md](references/models-and-credits.md) |
+| **Credits** | The prepaid balance on Gateway. It pays for Autofix, inbuilt tools, and models that are not free or on BYOK. | [models-and-credits.md](references/models-and-credits.md) |
+| **Autofix** | Repair of broken OpenUI Lang before it renders. Gateway runs it on every streaming request. | [reliability.md](references/reliability.md) |
+| **Autofix API** | Autofix for an app that keeps calling its own provider: the app sends each finished program for repair. | [autofix.md](references/autofix.md) |
+| **Errors page** | The Console page that lists an app's errors: https://console.thesys.dev/reliability. Tabs: Debug, Autofix, Errors. | [reliability.md](references/reliability.md) |
+| **Suggested fixes** | The Debug tab's cards, one per recurring problem that Autofix can't repair (a rejected setting, an unknown model id, a limit), each with the change to make and a **Copy prompt** button. Built from Gateway and Autofix API requests only. | [reliability.md](references/reliability.md#work-from-a-copied-prompt) |
+| **Observability SDK** | `@openuidev/observability-cloud`: reports render errors from the browser of an app on its own provider. Monitoring only: no repair and no Suggested fixes. | [reliability.md](references/reliability.md#get-the-errors-in) |
+
 ## Rules
 
 ### Use OpenUI Gateway for inference
