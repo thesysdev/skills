@@ -11,12 +11,11 @@ Follow the other references as usual ([new-app.md](new-app.md), [existing-app.md
 | API key | You run `generate-api-key` with the user's OK, and they sign in, for `THESYS_API_KEY` | No `generate-api-key` and no `THESYS_API_KEY`. The user adds their provider key (for example `OPENAI_API_KEY`) to `.env` themselves. |
 | Client | OpenAI client with `baseURL: "https://api.thesys.dev/v1"` | The provider's own client with its default base URL |
 | Model ids | `{provider}/{model}`, such as `openai/gpt-6.2-sol` | The provider's own ids, such as `gpt-6.2-sol`. Gateway's free models do not apply. |
-| System prompt | `generateSystemPrompt({ library, promptOptions })` | The same: `generateSystemPrompt({ library, promptOptions })` |
 | Conversation storage | Gateway conversations: `useOpenuiCloudStorage`, frontend tokens, `@openuidev/server` history helpers | App-owned only: `restStorage` or a custom `ChatStorage` ([agent-interface.md](agent-interface.md#choose-conversation-storage)), or in memory |
 | Correction | Gateway corrects while streaming | None |
 | Reliability Monitoring | Automatic | DevTools in development only |
 
-Everything else is unchanged: the component library, rendering, actions, artifacts, theming, and deploy.
+Everything else is unchanged: the system prompt, the component library, rendering, actions, artifacts, theming, and deploy.
 
 ## Save turns with app-owned storage
 

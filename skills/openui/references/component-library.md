@@ -161,7 +161,7 @@ Prompt options shape what the model is taught. Keep them in a file with no compo
 
 ### Live data with `Query` and `Mutation`
 
-Teaching `Query`, `Mutation`, `$variables`, and `@Run` uses the `tools`, `toolCalls`, and `bindings` options. `generateSystemPrompt({ library, promptOptions })` sends them, with or without Gateway. `cloud: true` does not, so do not use it.
+Teaching `Query`, `Mutation`, `$variables`, and `@Run` uses the `tools`, `toolCalls`, and `bindings` options. `generateSystemPrompt({ library, promptOptions })` sends them, with or without Gateway.
 
 1. **Describe each tool in the prompt options:**
 
