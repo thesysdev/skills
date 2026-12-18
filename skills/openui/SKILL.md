@@ -52,7 +52,7 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 
 ## OpenUI Cloud features
 
-Each feature is defined once here. References link here instead of explaining it again.
+Short definitions of the OpenUI Cloud features. The Read column links to the details.
 
 | Feature | What it is | Read |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ Get the key before building or integrating, so the first test can run. Never off
 
 ### Link the user straight to the task
 
-When the user has to do something in the OpenUI Console, give them the page for that one task. Each opens that task in a window over the console, shows anything else the organization still needs, such as a missing Gateway API key or a reached spend limit, and ends by sending the user back to you. Keep `from=agent` in the link: the page sends the user back to you only when it's there. Ask them to tell you when it's done. Never walk them through the console's menus.
+When the user has to do something in the OpenUI Console, give them the page for that one task. Each opens that task in a window over the console, shows anything else the organization still needs, such as a missing server key or a reached spend limit, and ends by sending the user back to you. Keep `from=agent` in the link: the page sends the user back to you only when it's there. Ask them to tell you when it's done. Never walk them through the console's menus.
 
 | The user needs to… | Link |
 | --- | --- |
