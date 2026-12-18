@@ -91,5 +91,6 @@ Generation is nondeterministic; one good run proves nothing. Run representative 
 
 - [Reliability](https://www.openui.com/docs/reliability)
 - [Developer tools](https://www.openui.com/docs/openui-lang/developer-tools)
-- [Reliability setup](https://www.openui.com/docs/reliability/installation)
-- [Improve reliability](https://www.openui.com/docs/reliability/optimizing)
+- [Setup](https://www.openui.com/docs/reliability/installation)
+- [Debug](https://www.openui.com/docs/reliability/debug)
+- [Observability SDK](https://www.openui.com/docs/observability-sdk)
