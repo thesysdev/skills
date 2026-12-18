@@ -366,7 +366,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 - Build the prompt per request so `Today is` stays current.
 - `promptOptions.tools` replaces the spec's tools. To add tools the backend runs, pass `[...(spec.tools ?? []), ...serverTools]`.
 - Read the generated prompt once: every component it names must exist in your library.
-- Route the model call through Gateway ([gateway.md](gateway.md)) with the full prompt above, not `cloud: true`. Keep API keys on the backend.
+- Route the model call through Gateway ([gateway.md](gateway.md)) with the prompt above. Gateway takes the same prompt as a direct provider call. Keep API keys on the backend.
 - Stream pure OpenUI Lang to the app as SSE `data:` frames: `{"delta": ...}`, then `{"done": true}`, or `{"error": ...}`. Send history with assistant turns as their OpenUI Lang.
 
 ## 8. Render a streamed message

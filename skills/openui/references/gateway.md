@@ -35,7 +35,7 @@ To use an OpenAI, Anthropic, or Google subscription through Gateway, an organiza
 
 ## Generate OpenUI Lang
 
-Send the system prompt built from the library spec as the first message:
+Send the system prompt built from the library spec as the first message. It is the same prompt the app would send to any model provider; only the client changes:
 
 ```ts
 import { generateSystemPrompt, type LibrarySpec } from "@openuidev/lang-core";
@@ -47,7 +47,7 @@ const completion = await gateway.chat.completions.create({
   messages: [
     {
       role: "system",
-      content: generateSystemPrompt({ cloud: true, library: library as LibrarySpec, promptOptions }),
+      content: generateSystemPrompt({ library: library as LibrarySpec, promptOptions }),
     },
     ...messages,
   ],
@@ -55,11 +55,18 @@ const completion = await gateway.chat.completions.create({
 });
 ```
 
-- `cloud: true` produces a config block carrying the library. Gateway reads it and validates and corrects the output against that library while it streams. The spec must come from the same library the browser renders; see [component-library.md](component-library.md).
-- **Pass `promptOptions`.** The spec file does not carry the library's prompt options. In cloud mode, only `examples`, `preamble`, and `additionalRules` are sent; see [component-library.md](component-library.md#4-prompt-options).
-- `instructions` adds the app's own trusted instructions after the config block. Never put user-written text in `instructions`, `preamble`, rules, or examples.
-- **One OpenUI prompt per request.** When migrating an app that already sends a full OpenUI prompt (`library.prompt()`, or `generateSystemPrompt` without `cloud`), replace it; do not send both. Do not copy earlier system messages from history into later turns.
-- Requests without the OpenUI system prompt are plain model calls: Gateway routes them but does not correct them.
+- Gateway reads the library from the prompt and validates and corrects the output against that library while it streams. The spec must come from the same library the browser renders; see [component-library.md](component-library.md).
+- **Prompt options.** `generateSystemPrompt({ library: spec })` uses the options the spec carries; pass `promptOptions` to override them; see [component-library.md](component-library.md#4-prompt-options).
+- Put the app's own trusted instructions in `preamble` or `additionalRules`, or append them after the prompt. Never put user-written text in the prompt, `preamble`, rules, or examples.
+- **One OpenUI prompt per request.** When migrating an app that already sends a full OpenUI prompt (`library.prompt()` or `generateSystemPrompt`), keep it and change only the client; do not send a second one. Do not copy earlier system messages from history into later turns.
+- **Own system prompt?** When the app's framework assembles or edits the prompt, send the spec in the `openui` request field on every request so Gateway still validates and corrects. The prompt must still describe the components. Build the request object first, so TypeScript accepts the extra field; in Python use `extra_body={"openui": {"library": spec}}`. Use a `provider/model` id.
+
+  ```ts
+  const request = { model, messages, stream: true as const, openui: { library: spec } };
+  const completion = await gateway.chat.completions.create(request);
+  ```
+
+- Requests without the OpenUI system prompt or the `openui` field are plain model calls: Gateway routes them but does not correct them.
 
 What correction does not do:
 - make output deterministic: measure across repeated runs (see [reliability.md](reliability.md));

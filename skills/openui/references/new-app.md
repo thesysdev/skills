@@ -64,7 +64,7 @@ The default scaffold is a Next.js app. The model calls go through OpenUI Gateway
 
 | File | What it does |
 | --- | --- |
-| `src/agent.ts` | The LangGraph agent. `ChatOpenAI` points at `https://api.thesys.dev/v1`. The system prompt is `generateSystemPrompt({ cloud: true, library })`. After each run, an `afterAgent` middleware saves the turn to a Gateway conversation. |
+| `src/agent.ts` | The LangGraph agent. `ChatOpenAI` points at `https://api.thesys.dev/v1`. The system prompt is `generateSystemPrompt({ library, promptOptions })`, the same prompt as without Gateway. After each run, an `afterAgent` middleware saves the turn to a Gateway conversation. |
 | `src/app/api/chat/route.ts` | Validates the request and streams the agent's LangGraph events. |
 | `src/app/api/frontend-token/route.ts` | Mints the short-lived browser token for conversation storage. |
 | `src/components/cloud-chat.tsx` | `AgentInterface`, wired with `fetchLLM`, `langGraphAdapter()`, `langGraphMessageFormat`, and `useOpenuiCloudStorage`. |
@@ -84,7 +84,7 @@ An `--example` scaffold has its own layout. Read its README before editing.
 Keep the scaffold's chat UI, threads, model switcher and starters. Write only what the domain needs: the instructions, the tools, the starter prompts, the welcome text and the app's name. In test runs, rebuilding parts the scaffold already had made builds take over five minutes.
 
 - **Tools:** add them to the agent the way the framework defines tools (`src/agent.ts` for LangGraph, `src/lib/tools.ts` for the Vercel AI SDK). The application executes them.
-- **Instructions:** pass the app's own instructions as `instructions` in `src/agent.ts`: `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })`. The scaffold already passes `promptOptions`, which teach the model its component library, so keep them. To teach it new components, see [component-library.md](component-library.md#4-prompt-options).
+- **Instructions:** append the app's own instructions after the OpenUI prompt in `src/agent.ts`: `[generateSystemPrompt({ library, promptOptions }), instructions].join("\n\n")`. The scaffold already passes `promptOptions`, which teach the model its component library, so keep them. To teach it new components, see [component-library.md](component-library.md#4-prompt-options).
 - **Components:** the scaffold uses `library` from `@openuidev/intelligent-ui-library`. `src/lib/library.ts` exports it for the server's spec, and `src/components/cloud-chat.tsx` renders it. To change what the model can draw, follow [component-library.md](component-library.md), use the new library in both files, then run `npm run generate` to update `src/generated/spec.json`.
 - **Chat UI:** layout, welcome screen, starters, and slots are in [agent-interface.md](agent-interface.md). Colors and dark mode are in [theming.md](theming.md).
 - **Models:** keep the free default model until the first reply renders, and don't ask the user to choose one before then. If the template comes with a paid model, ask first ([quickstart.md](quickstart.md#6-one-test-message)). To switch later, follow [models-and-credits.md](models-and-credits.md).

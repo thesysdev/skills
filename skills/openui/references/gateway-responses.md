@@ -13,7 +13,7 @@ import library from "@/lib/openui.spec.json";
 const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input,
-  instructions: generateSystemPrompt({ cloud: true, library: library as LibrarySpec }),
+  instructions: generateSystemPrompt({ library: library as LibrarySpec }),
   stream: true,
 });
 ```
