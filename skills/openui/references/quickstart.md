@@ -83,7 +83,7 @@ Say in one line why it's needed now, then ask how the user wants to create it. D
 > How do you want to create the key?
 >
 > - **A. Use CLI command** (recommended): I run it, you approve the sign-in in your browser, and the key is saved to `.env`.
-> - **B. Create it in the console:** you create the key in the OpenUI Console and paste it into `.env`.
+> - **B. Create it in the console:** you create the key in the Thesys Console and paste it into `.env`.
 
 When they answer, do only the one they picked:
 

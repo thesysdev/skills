@@ -24,7 +24,7 @@ Once installed, try prompts such as:
 
 | File | Covers |
 | --- | --- |
-| [`SKILL.md`](skills/openui/SKILL.md) | What OpenUI is, which reference to read for each job, OpenUI Cloud terms and how an app connects, the rules every task follows, and the package map |
+| [`SKILL.md`](skills/openui/SKILL.md) | What OpenUI is, which reference to read for each job, the rules every task follows, and the package map |
 | [`quickstart.md`](skills/openui/references/quickstart.md) | The setup conversation: where the user is, new or existing app, the API key before any code, one test message, and the free-model card |
 | [`new-app.md`](skills/openui/references/new-app.md) | Scaffolding with `npx @openuidev/cli@latest create`, the API key before building, the default scaffold, customizing, and verifying with one message |
 | [`existing-app.md`](skills/openui/references/existing-app.md) | Adding a component library, pointing the backend at Gateway, and rendering in assistant-ui, CopilotKit, or a custom chat |
@@ -32,15 +32,14 @@ Once installed, try prompts such as:
 | [`gateway.md`](skills/openui/references/gateway.md) | Gateway with Chat Completions: client setup, BYOK, the system prompt, conversation storage, tools, and security |
 | [`gateway-responses.md`](skills/openui/references/gateway-responses.md) | Apps that already use the Responses API: history models and hosted tools |
 | [`direct-provider.md`](skills/openui/references/direct-provider.md) | Apps that call their own model provider directly: provider client, full prompt, app-owned storage |
-| [`autofix-api.md`](skills/openui/references/autofix-api.md) | The Autofix API: repairing OpenUI Lang when inference stays with the user's provider |
+| [`autofix.md`](skills/openui/references/autofix.md) | Correcting OpenUI Lang when inference stays with the user's provider |
 | [`search.md`](skills/openui/references/search.md) | Web and image search: the Responses API's built-in tools, the Search API endpoints for an agent's own search tools, and the free search quota |
 | [`component-library.md`](skills/openui/references/component-library.md) | Defining and extending libraries, generating the spec, and keeping stored responses compatible |
 | [`agent-interface.md`](skills/openui/references/agent-interface.md) | Agent Interface: stream adapters, storage, shell slots, and navigation |
 | [`artifacts.md`](skills/openui/references/artifacts.md) | Tool output as artifacts: renderers, parser inputs, and storage |
 | [`dashboards.md`](skills/openui/references/dashboards.md) | Live dashboards: `defineDashboard`, data tools, the interpreter route, create, edit, and get tools, rendering, listing, pinning, renaming, sharing, and deleting, and managing dashboards from the server |
 | [`theming.md`](skills/openui/references/theming.md) | `ThemeProvider`, tokens, and light/dark/system mode |
-| [`reliability.md`](skills/openui/references/reliability.md) | Reliability: connecting Gateway, the Autofix API, or the Observability SDK; the Errors, Debug, and Autofix tabs; DevTools; fixing errors; and prompts copied from the Console |
-| [`review.md`](skills/openui/references/review.md) | Review: Gateway, OpenUI Sessions, sessions, traces, and annotations |
+| [`reliability.md`](skills/openui/references/reliability.md) | DevTools, Reliability Monitoring, and fixing generation errors |
 | [`deploy.md`](skills/openui/references/deploy.md) | `npx @openuidev/cli@latest deploy` and its options |
 | [`openui-lang.md`](skills/openui/references/openui-lang.md) | OpenUI Lang 1.0: syntax, state, queries, actions, errors, and validation |
 | [`examples.md`](skills/openui/references/examples.md) | Where the example catalog lives and how to use it |
@@ -52,6 +51,6 @@ Once installed, try prompts such as:
 
 - [OpenUI documentation](https://www.openui.com/docs)
 - [OpenUI Gateway](https://www.openui.com/docs/gateway)
-- [Reliability](https://www.openui.com/docs/reliability)
+- [Reliability Monitoring](https://www.openui.com/docs/reliability)
 - [OpenUI source and examples](https://github.com/thesysdev/openui)
 - [OpenUI Lang specification](https://github.com/thesysdev/openui/tree/main/spec)

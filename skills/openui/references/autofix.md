@@ -1,15 +1,17 @@
-# Autofix API: repair output from the app's own provider
+# Correct output without Gateway (Autofix)
 
-Use this when the app keeps calling its own model provider and the user agreed to add the Autofix API ([SKILL.md](../SKILL.md#choose-how-the-app-connects) has the choice). On Gateway, Autofix is already built in: do not add the Autofix API there.
+Use this only when the user has declined OpenUI Gateway for inference and keeps calling their provider directly. Autofix repairs invalid OpenUI Lang after the model has generated it. The provider, keys, and agent framework stay as they are.
 
-The app sends a finished program to Autofix only when it fails validation. Output that is already valid passes through unchanged and costs nothing. Each fix is charged to Gateway credits, also with BYOK; for prices, link https://www.openui.com/docs/gateway/pricing-credits.
+"Keep my provider" alone is not a refusal of Gateway: Gateway with BYOK also keeps the user's provider account. Mention that option once. Use Autofix when the user still wants to call the provider directly, or when the request is clear that it should (for example "without changing providers" in an app that calls its provider directly). Mention the Gateway alternative in your reply.
 
-It needs:
+Autofix needs:
 
 - `THESYS_API_KEY` on the server, created by the user (see [SKILL.md](../SKILL.md#never-handle-api-keys));
 - the library spec from `npx @openuidev/cli@latest generate <file> --spec`, for the same library the browser renders (see [component-library.md](component-library.md)).
 
-Every Autofix request shows up in Reliability, under the model name `openui/autofix`, and feeds Suggested fixes ([reliability.md](reliability.md)). Autofix sees only the output sent to it: for the full failure rate, also add the Observability SDK.
+For pricing, link https://www.openui.com/docs/gateway/pricing-credits.
+
+If the user declines Autofix too, keep their provider as it is and tell them they can add error correction later through Gateway or Autofix. For a new app, or for anything else without a Thesys account, follow [direct-provider.md](direct-provider.md).
 
 Install `@openuidev/server` with the project's package manager.
 
@@ -110,5 +112,5 @@ Limits: the generation can be up to 100,000 characters; the context before it, u
 
 - [Autofix API](https://www.openui.com/docs/autofix)
 - [`@openuidev/server`](https://www.openui.com/docs/api-reference/server)
-- [Reliability](https://www.openui.com/docs/reliability)
+- [Reliability](https://www.openui.com/docs/openui-lang/reliability)
 - [Example](https://github.com/thesysdev/openui/tree/main/examples/miscellaneous/autofix)
