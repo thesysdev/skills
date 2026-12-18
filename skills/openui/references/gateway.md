@@ -59,8 +59,7 @@ const completion = await gateway.chat.completions.create({
 - **Pass `promptOptions`.** The spec file does not carry the library's prompt options. Every option is sent, including `tools`, `editMode`, and `inlineMode`; see [component-library.md](component-library.md#4-prompt-options).
 - Put the app's own trusted instructions in `preamble` or `additionalRules`, or append them after the prompt. Never put user-written text in the prompt, `preamble`, rules, or examples.
 - **One OpenUI prompt per request.** When migrating an app that already sends a full OpenUI prompt (`library.prompt()` or `generateSystemPrompt`), keep it and change only the client; do not send a second one. Do not copy earlier system messages from history into later turns.
-- Do not write `generateSystemPrompt({ cloud: true, ... })` in new code. It still works, but it sends a config block that keeps only `examples`, `preamble`, and `additionalRules`.
-- **Own system prompt?** When the app writes its own prompt instead of `generateSystemPrompt`, send the spec in the `openui` request field so Gateway still validates and corrects. Build the request object first, so TypeScript accepts the extra field; in Python use `extra_body={"openui": {"library": spec}}`. Use a `provider/model` id, and do not combine it with `cloud: true`.
+- **Own system prompt?** When the app writes its own prompt instead of `generateSystemPrompt`, send the spec in the `openui` request field so Gateway still validates and corrects. Build the request object first, so TypeScript accepts the extra field; in Python use `extra_body={"openui": {"library": spec}}`. Use a `provider/model` id.
 
   ```ts
   const request = { model, messages, stream: true as const, openui: { library: spec } };
