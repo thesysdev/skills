@@ -166,7 +166,7 @@ OpenUI ships JavaScript packages. For a Python backend, read the matching JavaSc
 | `@openuidev/assistant-ui` | Rendering OpenUI tool calls in assistant-ui |
 | `@openuidev/react-email` | Component library for generated emails |
 | `@openuidev/devtools` | Development widget for inspecting streams and errors |
-| `@openuidev/observability-cloud` | The Observability SDK: tracks every render in Reliability |
+| `@openuidev/observability-cloud` | The Observability SDK: tracks every render in Reliability, for apps that use neither Gateway nor the Autofix API, or for the full failure rate |
 | `@openuidev/cli` | `create`, `generate-api-key`, `generate`, `deploy`, `feedback` |
 | `OpenUI` (Swift package, from the openui repository) | SwiftUI renderer and macros; `OpenUILang` is its parser alone |
 | `com.openui:openui-compose` + plugin `com.openui` | Jetpack Compose renderer, KSP processor, and spec export |
