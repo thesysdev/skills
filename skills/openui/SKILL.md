@@ -1,6 +1,6 @@
 ---
 name: openui
-description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, OpenUI Reliability (including a prompt the user copied from the Console's Errors page), the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
+description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, OpenUI Reliability (including a prompt the user copied from the OpenUI Console), the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
 ---
 
 # OpenUI
@@ -42,7 +42,7 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
 | Build live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
-| Fix broken or blank renders, make an app reliable in production (Gateway or the Autofix API), monitor its errors, or act on a prompt copied from the Console's Errors page ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
+| Fix broken or blank renders, make an app reliable in production (Gateway or the Autofix API), monitor its errors, or act on a prompt copied from Reliability in the OpenUI Console ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
 | Read or write OpenUI Lang by hand | [references/openui-lang.md](references/openui-lang.md) |
 | Start from a maintained example | [references/examples.md](references/examples.md) |
@@ -56,14 +56,14 @@ Each feature is defined once here. References link here instead of explaining it
 
 | Feature | What it is | Read |
 | --- | --- | --- |
-| **Gateway** | The API the app sends model calls to (`https://api.thesys.dev/v1`). It serves many models, repairs broken OpenUI Lang while it streams (Autofix), and tracks every request. | [gateway.md](references/gateway.md) |
+| **Gateway** | The API the app sends model calls to (`https://api.thesys.dev/v1`). It serves many models, repairs broken OpenUI Lang while it streams (Autofix), and tracks every error. | [gateway.md](references/gateway.md) |
 | **BYOK** | Gateway with the user's own OpenAI, Anthropic, or Google key, billed by that provider. | [models-and-credits.md](references/models-and-credits.md) |
 | **Credits** | The prepaid balance on Gateway. It pays for Autofix API calls, inbuilt tools, and models that are not free or on BYOK. | [models-and-credits.md](references/models-and-credits.md) |
 | **Autofix** | Repair of broken OpenUI Lang before it renders. Gateway runs it on every streaming request, at no extra cost. | [reliability.md](references/reliability.md) |
 | **Autofix API** | Autofix for an app that keeps calling its own provider: the app sends each finished program for repair. | [autofix.md](references/autofix.md) |
-| **Errors page** | The Console page that lists an app's errors: https://console.thesys.dev/reliability. Tabs: Debug, Autofix, Errors. | [reliability.md](references/reliability.md) |
-| **Suggested fixes** | The Debug tab's cards, one per recurring problem that Autofix can't repair (a rejected setting, an unknown model id, a limit), each with the change to make and a **Copy prompt** button. Built from Gateway and Autofix API requests only. | [reliability.md](references/reliability.md#work-from-a-copied-prompt) |
-| **Observability SDK** | `@openuidev/observability-cloud`: reports render errors from the browser of an app on its own provider. Monitoring only: no repair and no Suggested fixes. | [reliability.md](references/reliability.md#get-the-errors-in) |
+| **Reliability** | The OpenUI Console page for an app's errors: https://console.thesys.dev/reliability. Tabs: **Monitor** (every error, with its outcome and request), **Debug** (Suggested fixes), and **Autofix** (what Autofix repaired). | [reliability.md](references/reliability.md) |
+| **Suggested fixes** | The Debug tab's cards, one per recurring problem that Autofix can't repair (a rejected setting, an unknown model id, a limit), each with the change to make and a **Copy prompt** button for the coding agent (**Fix with agent**). Built from Gateway and Autofix API requests only. | [reliability.md](references/reliability.md#fix-with-agent) |
+| **Observability SDK** | `@openuidev/observability-cloud`, in the browser: tracks every render, including the ones that worked, so Reliability shows the real failure rate. Monitoring only: no repair and no Suggested fixes. | [reliability.md](references/reliability.md#get-the-errors-in) |
 
 ## Rules
 
@@ -104,11 +104,11 @@ Get the key before building or integrating, so the first test can run. Never off
 
 ### Link the user straight to the task
 
-When the user has to do something in the Thesys Console, give them the page for that one task. Each opens that task in a window over the console, shows anything else the organization still needs, such as a missing Gateway API key or a reached spend limit, and ends by sending the user back to you. Keep `from=agent` in the link: the page sends the user back to you only when it's there. Ask them to tell you when it's done. Never walk them through the console's menus.
+When the user has to do something in the OpenUI Console, give them the page for that one task. Each opens that task in a window over the console, shows anything else the organization still needs, such as a missing Gateway API key or a reached spend limit, and ends by sending the user back to you. Keep `from=agent` in the link: the page sends the user back to you only when it's there. Ask them to tell you when it's done. Never walk them through the console's menus.
 
 | The user needs to… | Link |
 | --- | --- |
-| Create an OpenUI Gateway API key | https://console.thesys.dev/keys/create?from=agent |
+| Create a server key for OpenUI Gateway | https://console.thesys.dev/keys/create?from=agent |
 | Create a client API key, for the browser | https://console.thesys.dev/keys/create-client?from=agent |
 | Add their own provider key (BYOK) | https://console.thesys.dev/byok/add?provider=openai&from=agent, or `anthropic` or `google` |
 | Add credits or turn on autopay | https://console.thesys.dev/credits/add?from=agent, with `&amount=25` only when the user named an amount |
@@ -122,7 +122,7 @@ Only an organization admin can add provider keys and credits or change the plan.
 A refused request carries an `error` with a `type` and a `message`. A streaming chat completion is refused inside the stream, as an error chunk `{"error": {"message", "type", "code"}}` where `code` is the HTTP status. A streaming Responses request gets an `error` event with the status as `code`, the same `message`, and the refusal type in `error_type` (its `type` is always `error`).
 
 - **Decide by `type`, not by status.** Every billing refusal is a `429`, whatever its cause, so the status alone sends the user to the wrong page.
-- **Show the user the `message` as it is**, in the app's error output and in what you tell them. It says which limit was hit, when it resets, and the Thesys Console page that fixes it. Add your advice after it; never replace it with your own guess. Two refusals can share a `type` (a plan limit and a spend limit are both `limit_exceeded`); the `message` tells them apart.
+- **Show the user the `message` as it is**, in the app's error output and in what you tell them. It says which limit was hit, when it resets, and the OpenUI Console page that fixes it. Add your advice after it; never replace it with your own guess. Two refusals can share a `type` (a plan limit and a spend limit are both `limit_exceeded`); the `message` tells them apart.
 - **Retrying does not help** unless the table says so.
 
 | `type` | What happened | What to do |
@@ -166,7 +166,7 @@ OpenUI ships JavaScript packages. For a Python backend, read the matching JavaSc
 | `@openuidev/assistant-ui` | Rendering OpenUI tool calls in assistant-ui |
 | `@openuidev/react-email` | Component library for generated emails |
 | `@openuidev/devtools` | Development widget for inspecting streams and errors |
-| `@openuidev/observability-cloud` | Reliability Monitoring for apps that use neither Gateway nor Autofix |
+| `@openuidev/observability-cloud` | The Observability SDK: tracks every render in Reliability |
 | `@openuidev/cli` | `create`, `generate-api-key`, `generate`, `deploy`, `feedback` |
 | `OpenUI` (Swift package, from the openui repository) | SwiftUI renderer and macros; `OpenUILang` is its parser alone |
 | `com.openui:openui-compose` + plugin `com.openui` | Jetpack Compose renderer, KSP processor, and spec export |
