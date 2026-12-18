@@ -6,11 +6,11 @@ Use this when renders are blank, partial, or wrong, when the user wants to track
 
 Reliability works in three steps:
 
-1. **Errors come in** ([Get the errors in](#get-the-errors-in)).
+1. **Connect your data** ([Connect your data](#connect-your-data)).
 2. **They get fixed:** Autofix repairs broken output, and Suggested fixes say what the user's code must change ([Fix the errors](#fix-the-errors)).
 3. **The fix reaches the coding agent** as a prompt the user copies from Reliability ([Fix with agent](#fix-with-agent)).
 
-## Get the errors in
+## Connect your data
 
 | The app calls | What to do | Errors tracked | Repair | Suggested fixes |
 | --- | --- | --- | --- | --- |

@@ -63,7 +63,7 @@ Short definitions of the OpenUI Cloud features. The Read column links to the det
 | **Autofix API** | Autofix for an app that keeps calling its own provider: the app sends each finished program for repair. | [autofix.md](references/autofix.md) |
 | **Reliability** | The OpenUI Console page for an app's errors: https://console.thesys.dev/reliability. Tabs: **Monitor** (every error, with its outcome and request), **Debug** (Suggested fixes), and **Autofix** (what Autofix repaired). | [reliability.md](references/reliability.md) |
 | **Suggested fixes** | The Debug tab's cards, one per recurring problem that Autofix can't repair (a rejected setting, an unknown model id, a limit), each with the change to make and a **Copy prompt** button for the coding agent (**Fix with agent**). Built from Gateway and Autofix API requests only. | [reliability.md](references/reliability.md#fix-with-agent) |
-| **Observability SDK** | `@openuidev/observability-cloud`, in the browser: tracks every render, including the ones that worked, so Reliability shows the real failure rate. Monitoring only: no repair and no Suggested fixes. | [reliability.md](references/reliability.md#get-the-errors-in) |
+| **Observability SDK** | `@openuidev/observability-cloud`, in the browser: tracks every render, including the ones that worked, so Reliability shows the real failure rate. Monitoring only: no repair and no Suggested fixes. | [reliability.md](references/reliability.md#connect-your-data) |
 
 ## Rules
 
