@@ -104,11 +104,11 @@ Get the key before building or integrating, so the first test can run. Never off
 
 ### Link the user straight to the task
 
-When the user has to do something in the OpenUI Console, give them the page for that one task. Each opens that task in a window over the console, shows anything else the organization still needs, such as a missing server key or a reached spend limit, and ends by sending the user back to you. Keep `from=agent` in the link: the page sends the user back to you only when it's there. Ask them to tell you when it's done. Never walk them through the console's menus.
+When the user has to do something in the Thesys Console, give them the page for that one task. Each opens that task in a window over the console, shows anything else the organization still needs, such as a missing Gateway API key or a reached spend limit, and ends by sending the user back to you. Keep `from=agent` in the link: the page sends the user back to you only when it's there. Ask them to tell you when it's done. Never walk them through the console's menus.
 
 | The user needs to… | Link |
 | --- | --- |
-| Create a server key for OpenUI Gateway | https://console.thesys.dev/keys/create?from=agent |
+| Create an OpenUI Gateway API key | https://console.thesys.dev/keys/create?from=agent |
 | Create a client API key, for the browser | https://console.thesys.dev/keys/create-client?from=agent |
 | Add their own provider key (BYOK) | https://console.thesys.dev/byok/add?provider=openai&from=agent, or `anthropic` or `google` |
 | Add credits or turn on autopay | https://console.thesys.dev/credits/add?from=agent, with `&amount=25` only when the user named an amount |
@@ -122,7 +122,7 @@ Only an organization admin can add provider keys and credits or change the plan.
 A refused request carries an `error` with a `type` and a `message`. A streaming chat completion is refused inside the stream, as an error chunk `{"error": {"message", "type", "code"}}` where `code` is the HTTP status. A streaming Responses request gets an `error` event with the status as `code`, the same `message`, and the refusal type in `error_type` (its `type` is always `error`).
 
 - **Decide by `type`, not by status.** Every billing refusal is a `429`, whatever its cause, so the status alone sends the user to the wrong page.
-- **Show the user the `message` as it is**, in the app's error output and in what you tell them. It says which limit was hit, when it resets, and the OpenUI Console page that fixes it. Add your advice after it; never replace it with your own guess. Two refusals can share a `type` (a plan limit and a spend limit are both `limit_exceeded`); the `message` tells them apart.
+- **Show the user the `message` as it is**, in the app's error output and in what you tell them. It says which limit was hit, when it resets, and the Thesys Console page that fixes it. Add your advice after it; never replace it with your own guess. Two refusals can share a `type` (a plan limit and a spend limit are both `limit_exceeded`); the `message` tells them apart.
 - **Retrying does not help** unless the table says so.
 
 | `type` | What happened | What to do |
