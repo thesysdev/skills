@@ -91,7 +91,7 @@ function isValid({ root, meta }: ParseResult) {
 const parsed = createParser(spec.schema, spec.root).parse(generation);
 ```
 
-Then `POST https://api.thesys.dev/v1/autofix` (OpenAI-compatible; an OpenAI client with base URL `https://api.thesys.dev/v1/autofix` works):
+Then `POST https://api.thesys.dev/v1/autofix`. It is OpenAI-compatible: an OpenAI client with base URL `https://api.thesys.dev/v1/autofix` posts to `/v1/autofix/chat/completions`, which works too. Send:
 
 - `messages[0]`: `{ role: "system", content: generateSystemPrompt({ cloud: true, library: spec }) }`. This is how the API receives the library.
 - the conversation before the generation;

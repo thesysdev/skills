@@ -139,7 +139,7 @@ export async function POST(request: Request) {
   try {
     const result = await dashboards.interpreter.execute(
       await request.json(),
-      { userId: session.user.id },
+      { userId: session.user.id, groupIds: session.user.teamIds },
       { signal: request.signal },
     );
     return Response.json({ result });
@@ -172,7 +172,10 @@ export async function POST(request: Request) {
   if (!session) return new Response("Unauthorized", { status: 401 });
 
   try {
-    const token = await openui.createFrontendToken({ userId: session.user.id }, { signal: request.signal });
+    const token = await openui.createFrontendToken(
+      { userId: session.user.id, groupIds: session.user.teamIds },
+      { signal: request.signal },
+    );
     return Response.json(token, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const status = error instanceof OpenUIApiError ? (error.status ?? 500) : 500;

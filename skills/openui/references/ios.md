@@ -433,7 +433,7 @@ A backend route that streams the reply to the app as SSE `data: {"delta": ...}` 
 ```ts
 import OpenAI from "openai";
 
-const gateway = new OpenAI({ apiKey: process.env.THESYS_API_KEY, baseURL: "https://api.thesys.dev/v1/embed" });
+const gateway = new OpenAI({ apiKey: process.env.THESYS_API_KEY, baseURL: "https://api.thesys.dev/v1" });
 
 export async function POST(req: Request) {
   const { messages } = await req.json();   // prior turns: assistant turns as their OpenUI Lang, presses as user turns

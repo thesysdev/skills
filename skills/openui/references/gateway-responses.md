@@ -9,11 +9,12 @@ Same client and base URL as Chat Completions. The OpenUI prompt goes in `instruc
 ```ts
 import { generateSystemPrompt, type LibrarySpec } from "@openuidev/lang-core";
 import library from "@/lib/openui.spec.json";
+import { promptOptions } from "@/lib/prompt-options";
 
 const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input,
-  instructions: generateSystemPrompt({ cloud: true, library: library as LibrarySpec }),
+  instructions: generateSystemPrompt({ cloud: true, library: library as LibrarySpec, promptOptions }),
   stream: true,
 });
 ```

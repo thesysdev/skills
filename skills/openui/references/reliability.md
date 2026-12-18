@@ -55,7 +55,7 @@ Autofix repairs recoverable errors as they stream. When the same errors keep com
 
 Check the plumbing, but do not add what the app does not use:
 
-- The server's spec and the browser's library come from the same library file, and the spec was regenerated after the last change. A spec file the server reads, instead of one generated from that library, is the usual cause of unknown components.
+- The server's spec and the browser's library come from the same library file, and the spec was regenerated after the last change. A spec file the server reads, instead of one generated from that library, is the usual cause of unknown components. Fix a stale spec by running `generate` again ([component-library.md](component-library.md#6-generate-the-spec-for-the-server)), never by editing the spec file.
 - `isStreaming` stays true until the stream closes.
 - Earlier assistant turns go back to the model as OpenUI Lang.
 
