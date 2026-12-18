@@ -124,5 +124,5 @@ Claude: Add your OpenAI key at https://console.thesys.dev/byok/add?provider=open
 User:   Saved it.
 Claude: [.env: OPENUI_MODEL=google/gemini-4-hydrogen-free → OPENUI_MODEL=openai/gpt-6.2-sol]
         [sends one test message: it rendered]
-        Switched back to GPT-6.2 Sol. Calls bill to your OpenAI account. Web search still uses Thesys credits.
+        Switched back to GPT-6.2 Sol. Calls bill to your OpenAI account. Web search and Autofix API calls still use Thesys credits.
 ```
