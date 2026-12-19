@@ -41,7 +41,7 @@ Once installed, try prompts such as:
 | [`dashboards-python.md`](skills/openui/references/dashboards-python.md) | The same on a Python server, with `openui-server` |
 | [`dashboards-manage.md`](skills/openui/references/dashboards-manage.md) | Listing, pinning, renaming, deleting, and sharing saved dashboards, in the browser and from the server |
 | [`theming.md`](skills/openui/references/theming.md) | `ThemeProvider`, tokens, and light/dark/system mode |
-| [`reliability.md`](skills/openui/references/reliability.md) | DevTools, Reliability Monitoring, and fixing generation errors |
+| [`reliability.md`](skills/openui/references/reliability.md) | DevTools, Reliability (Monitor, Debug, Autofix), and fixing generation errors |
 | [`deploy.md`](skills/openui/references/deploy.md) | `npx @openuidev/cli@latest deploy` and its options |
 | [`openui-lang.md`](skills/openui/references/openui-lang.md) | OpenUI Lang 1.0: syntax, state, queries, actions, errors, and validation |
 | [`examples.md`](skills/openui/references/examples.md) | Where the example catalog lives and how to use it |
@@ -53,6 +53,6 @@ Once installed, try prompts such as:
 
 - [OpenUI documentation](https://www.openui.com/docs)
 - [OpenUI Gateway](https://www.openui.com/docs/gateway)
-- [Reliability Monitoring](https://www.openui.com/docs/reliability)
+- [Reliability](https://www.openui.com/docs/reliability)
 - [OpenUI source and examples](https://github.com/thesysdev/openui)
 - [OpenUI Lang specification](https://github.com/thesysdev/openui/tree/main/spec)

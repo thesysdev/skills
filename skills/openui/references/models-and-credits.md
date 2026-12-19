@@ -56,7 +56,7 @@ A paid model needs credits, or a BYOK key for its provider. Once the user has on
 
 Suggest a model from that provider: the one the app used before, if any. An org admin adds the key at https://console.thesys.dev/byok/add?provider=openai&from=agent (or `anthropic`, `google`); ask the user to tell you when it's saved. Then switch to that provider's id and send the test message. If it fails, see [below](#when-the-test-fails-after-a-switch).
 
-Tell the user that `anthropic/*` (or `openai/*`, `google/*`) calls now bill their own provider account. Web and image search, after the free monthly searches, and Autofix still use Thesys credits. The app keeps `THESYS_API_KEY`, with no other code change. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
+Tell the user that `anthropic/*` (or `openai/*`, `google/*`) calls now bill their own provider account. Web and image search, after the free monthly searches, and Autofix API calls still use Thesys credits. The app keeps `THESYS_API_KEY`, with no other code change. See [gateway.md](gateway.md#use-the-users-provider-account-byok).
 
 ## When the test fails after a switch
 
@@ -107,7 +107,7 @@ Offer exactly the options in the matching row, in that order, with the first one
 
 For credits, link https://console.thesys.dev/credits/add?from=agent, where autopay is too. For their own key, see [above](#c-the-users-own-provider-key-byok).
 
-An app on BYOK can still get this error, because inbuilt tools and Autofix always use credits. Then only credits help. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
+An app on BYOK can still get this error, because inbuilt tools and Autofix API calls always use credits. Then only credits help. `org_blocked` means only free models are allowed: also send the user to Credits. Only org admins can open Credits; ask the user to involve one if they can't.
 
 ## Example: an existing app hits the free limit
 
@@ -124,5 +124,5 @@ Claude: Add your OpenAI key at https://console.thesys.dev/byok/add?provider=open
 User:   Saved it.
 Claude: [.env: OPENUI_MODEL=google/gemini-4-hydrogen-free → OPENUI_MODEL=openai/gpt-6.2-sol]
         [sends one test message: it rendered]
-        Switched back to GPT-6.2 Sol. Calls bill to your OpenAI account. Web search and Autofix still use Thesys credits.
+        Switched back to GPT-6.2 Sol. Calls bill to your OpenAI account. Web search and Autofix API calls still use Thesys credits.
 ```

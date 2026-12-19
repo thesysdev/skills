@@ -23,6 +23,8 @@ Use this when a bot should answer in a chat platform with a native, interactive 
 
 ## Install
 
+Install with the project's package manager:
+
 ```bash
 npm install @openuidev/channels ai @ai-sdk/openai-compatible
 ```
