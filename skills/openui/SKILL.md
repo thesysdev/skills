@@ -41,6 +41,8 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Customize the Agent Interface chat UI: layout, slots, storage, adapters | [references/agent-interface.md](references/agent-interface.md) |
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
 | Build live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
+| Build live dashboards on a Python server | [references/dashboards-python.md](references/dashboards-python.md) |
+| List, pin, rename, delete, or share saved dashboards | [references/dashboards-manage.md](references/dashboards-manage.md) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
 | Fix broken or blank renders, or monitor errors in production | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
@@ -132,9 +134,9 @@ Add packages with the project's package manager (`pnpm add`, `npm install`, …)
 
 New apps and integrations start on a free model, whose id ends in `-free`. Don't ask which model to use before the first reply renders, unless a new app's template comes with a paid model ([quickstart.md](references/quickstart.md#6-one-test-message)); afterwards, offer the upgrade ([models-and-credits.md](references/models-and-credits.md)).
 
-### Port to Python from the JavaScript packages
+### Use `openui-server` on a Python backend
 
-OpenUI ships JavaScript packages. For a Python backend, read the matching JavaScript source in `packages/lang-core` and `packages/server` and implement the same behavior. `examples/app-frameworks/fastapi` builds the Gateway system prompt in Python.
+`openui-server` on PyPI is `@openuidev/server` in Python: dashboards, saved artifacts, conversations, search, Autofix, and `generate_system_prompt` for Gateway. Never port these from JavaScript. The browser side, and the CLI that generates the library spec, still need Node. See the [reference](https://www.openui.com/docs/api-reference/server-python).
 
 ## Package map
 
@@ -145,6 +147,7 @@ OpenUI ships JavaScript packages. For a Python backend, read the matching JavaSc
 | `@openuidev/react-ui` | Built-in libraries (`openuiLibrary`, `openuiChatLibrary`), `AgentInterface`, `ThemeProvider`, styles. Re-exports `@openuidev/react-headless`. |
 | `@openuidev/react-headless` | Chat state, adapters, and storage without OpenUI's visual components |
 | `@openuidev/server` | Server helpers: dashboards (`OpenUIClient`, `openui.artifacts`) and their agent tools, Autofix, and Gateway conversations (`openui.conversations`, `openui.chat.conversations`) |
+| `openui-server` (PyPI) | `@openuidev/server` for Python backends |
 | `@openuidev/vue-lang`, `@openuidev/svelte-lang`, `@openuidev/angular-lang` | Renderers for Vue 3, Svelte 5, and Angular |
 | `@openuidev/channels` | Native, interactive messages for Slack (Block Kit), Teams (Adaptive Cards), Discord, Telegram, and WhatsApp; `createSlackUI` and `createEngine` |
 | `@openuidev/langchain` | LangChain / LangGraph Agent Server over AG-UI (not an in-process LangGraph agent) |
@@ -168,7 +171,7 @@ npx @openuidev/cli@latest feedback --category bug "<approved text>"
 
 ## Version
 
-2026-12-15. The CLI behavior this skill describes was checked against `@openuidev/cli` 0.6.4.
+2026-12-18. The CLI behavior this skill describes was checked against `@openuidev/cli` 0.6.4.
 
 ## Scaffolding & Updating this guide
 
