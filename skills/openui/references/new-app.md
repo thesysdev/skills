@@ -4,7 +4,7 @@ Use this when the user wants a new OpenUI app, agent, or chat. Scaffold it with 
 
 ## 1. Choose the starting point
 
-Know what to build first: the kind of agent and, for a domain-specific one, its domain ([quickstart.md](quickstart.md#2-what-to-build-new-app-or-one-confirm-existing-app)). A live dashboard builder follows [dashboards.md](dashboards.md).
+Know what to build first: the kind of agent and, for a domain-specific one, its domain ([quickstart.md](quickstart.md#2-what-to-build-new-app-or-one-confirm-existing-app)). A live dashboard builder uses OpenUI Dashboards: follow [dashboards.md](dashboards.md).
 
 Read the example catalog at https://github.com/thesysdev/openui/blob/main/examples/examples.json. Each entry has a `path` and a `description`.
 

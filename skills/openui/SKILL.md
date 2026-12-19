@@ -1,6 +1,6 @@
 ---
 name: openui
-description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, Autofix, OpenUI Reliability (including a prompt the user copied from the OpenUI Console), the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
+description: "Generative UI with OpenUI: build apps and agents whose model responses render as live interfaces. Use when the user asks to set up OpenUI or get started with it, or when the task involves OpenUI, OpenUI Lang, `@openuidev/*` packages, OpenUI Gateway, OpenUI Dashboards, Autofix, OpenUI Reliability (including a prompt the user copied from the OpenUI Console), the Search API, or the `@openuidev/cli` (create, generate, deploy), or when the user wants a generative UI chat, agent, or dashboard, on the web, in a native SwiftUI or Jetpack Compose app, or as interactive messages in Slack, Microsoft Teams, Discord, Telegram, or WhatsApp."
 ---
 
 # OpenUI
@@ -40,7 +40,8 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Define or change the components the model can use | [references/component-library.md](references/component-library.md) |
 | Customize the Agent Interface chat UI: layout, slots, storage, adapters | [references/agent-interface.md](references/agent-interface.md) |
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
-| Build live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
+| Build with OpenUI Dashboards: live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
+| List, open, pin, rename, share, or delete dashboards made with OpenUI Dashboards, or control who can see and edit them | [references/dashboards-manage.md](references/dashboards-manage.md) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
 | Fix broken or blank renders, make an app reliable in production (Gateway or the Autofix API), monitor its errors, or act on a prompt copied from Reliability in the OpenUI Console ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
@@ -57,6 +58,7 @@ Short definitions of the OpenUI Cloud features. The Read column links to the det
 | Feature | What it is | Read |
 | --- | --- | --- |
 | **Gateway** | The API the app sends model calls to (`https://api.thesys.dev/v1`). It serves many models, repairs broken OpenUI Lang while it streams (Autofix), and tracks every error. | [gateway.md](references/gateway.md) |
+| **OpenUI Dashboards** | Live dashboards an agent builds from a chat request and that load fresh data every time they open. A separate model builds them, and OpenUI Cloud stores them. | [dashboards.md](references/dashboards.md) |
 | **BYOK** | Gateway with the user's own OpenAI, Anthropic, or Google key, billed by that provider. | [models-and-credits.md](references/models-and-credits.md) |
 | **Credits** | The prepaid balance on Gateway. It pays for Autofix API calls, inbuilt tools, and models that are not free or on BYOK. | [models-and-credits.md](references/models-and-credits.md) |
 | **Autofix** | Repair of broken OpenUI Lang before it renders. Gateway runs it on every streaming request, at no extra cost. | [reliability.md](references/reliability.md) |
@@ -103,6 +105,21 @@ The user chooses how a key is created, and approves it. `THESYS_API_KEY` is the 
 - **Create it in the console:** the user creates a key at https://console.thesys.dev/keys/create?from=agent and saves it as `THESYS_API_KEY`.
 
 Get the key before building or integrating, so the first test can run. Never offer "I'll add it later". Check that the key is set without printing it ([quickstart.md](references/quickstart.md#work-out-where-the-user-is) has the command). Never invent, print, echo, read back, or ask for key values. Keep `THESYS_API_KEY` on the server, out of browser code.
+
+### Use the right credential in the right place
+
+OpenUI Cloud has three credentials. They're not interchangeable, and mixing them up either fails or exposes every user's data:
+
+| Credential | Lives in | Acts as | Use it for |
+| --- | --- | --- | --- |
+| **API key** (`sk-th-…`) | The app's server, as `THESYS_API_KEY` | The whole organization, or one user when a call passes their `userId` | Model calls, creating and editing dashboards, saving conversations, admin work, and making frontend tokens |
+| **Frontend token** (`fct_…`) | The browser | One signed-in user, for 15 minutes | Showing that user's own conversations, and the dashboards they can open |
+| **Client key** (`pk-th-…`) | The browser | The app, not a user | The Observability SDK ([reliability.md](references/reliability.md#connect-your-data)) |
+
+- **Why the browser gets a token:** the API key works for every user, so anyone who finds it in the browser can read everyone's data. A frontend token can only do what its user can, and soon expires.
+- **How it gets one:** a route on the app's server checks the session, then calls `openui.createFrontendToken({ userId })`. The browser hooks call that route, and call it again before the token expires.
+- **Where the user id comes from:** the app's own session, never the request. OpenUI Cloud has no user accounts to check it against, so use one stable id everywhere. With a different id on the token than on the server calls, nothing fails, but users don't see their own conversations and dashboards.
+- **One route is enough:** the same token works for conversations ([gateway.md](references/gateway.md#store-threads-in-gateway-conversations)) and dashboards ([dashboards.md](references/dashboards.md#5-add-the-frontend-token-route-and-provider)).
 
 ### Link the user straight to the task
 

@@ -56,7 +56,7 @@ First look for apps the user might mean: the folder you started in, and folders 
 >
 > - **A. General chat assistant:** replies come back as cards, tables, charts and forms instead of plain text.
 > - **B. Data or analytics agent:** ask questions and get charts, stat tiles and tables back.
-> - **C. Live dashboard builder:** an agent that creates and edits dashboards that load fresh data each time they open. Follow [dashboards.md](dashboards.md).
+> - **C. Live dashboard builder, with OpenUI Dashboards:** an agent that creates and edits dashboards that load fresh data each time they open. Follow [dashboards.md](dashboards.md).
 > - **D. Domain-specific agent:** something focused, such as a travel planner, shopping helper or support bot.
 
 For D, ask the domain in its own turn: travel planner, shopping helper, recipe and meal planner, support bot, or something else they type. The answer sets the agent's instructions, tools and starters.

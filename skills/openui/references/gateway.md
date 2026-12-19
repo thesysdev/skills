@@ -137,7 +137,7 @@ Where the history lives is a separate choice:
 Three parts:
 
 1. **Browser:** `useOpenuiCloudStorage({ token: "/api/frontend-token" })` creates, lists, renames, and deletes threads, and reads their messages. The thread id it creates is the Gateway conversation id; the chat route receives it as `threadId`. See [agent-interface.md](agent-interface.md#choose-conversation-storage).
-2. **Frontend-token route:** the browser never holds `THESYS_API_KEY`. A server route mints a short-lived token scoped to one user:
+2. **Frontend-token route:** the browser never holds `THESYS_API_KEY`. That key reaches every thread in the organization, so a server route mints a short-lived token scoped to one user instead. [SKILL.md](../SKILL.md#use-the-right-credential-in-the-right-place) compares the two. If the app also uses OpenUI Dashboards, use this same route for them, and add `groupIds` if they're shared with groups:
 
    ```ts
    // lib/openui.ts: needs @openuidev/server 0.6.0 or later

@@ -1,4 +1,6 @@
-# Build live dashboards
+# Build with OpenUI Dashboards
+
+OpenUI Dashboards is the part of OpenUI Cloud that builds, stores, and serves live dashboards. On these pages, "a dashboard" means one made with it, not a page you code by hand or the Thesys Console.
 
 Use this when the user wants an agent that builds dashboards from a chat request: a layout of charts, tables, metrics, and filters that loads fresh data every time it opens. The agent builds a dashboard once. The user then reopens, filters, and refreshes it without another model call.
 
@@ -151,7 +153,7 @@ Type the context with `defineDashboard<Context>()` and `DataTool<Context>`.
 
 **Run safely:**
 - Tools are called during the build with the creator's `context`, without asking the user, and their results go to the model provider: keep them read-only, and return small results or accept a limit parameter.
-- Scope data with `context`, which `execute` receives unchanged from the interpreter route. Never take the user or account from `args`: the browser can call any data tool with any arguments.
+- Scope data with `context`, which `execute` receives unchanged from the interpreter route. Only `userId` and `groupIds` go to OpenUI Cloud; other fields, such as `accountId`, stay on the app's server. Never take the user or account from `args`: the browser can call any data tool with any arguments.
 - Honor `signal`: queries run on every view, and scripts can call any listed tool.
 - Give each data source its own timeout, under 60 seconds and shorter than the interpreter route's `timeoutMs` ([step 4](#4-add-the-interpreter-route)). During a build, a slower call is cut off. When a saved dashboard opens, your own timeout lets it show a useful message, such as "The analytics service is busy, try again", instead of loading until the whole request fails.
 
@@ -370,6 +372,25 @@ Without this route, dashboards render but load no data. Pass the same `context` 
 
 ### 5. Add the frontend token route and provider
 
+#### The API key and the frontend token
+
+The browser opens, lists, and shares dashboards by calling OpenUI Cloud directly, so it needs its own credential. For dashboards, the two work like this:
+
+| | API key | Frontend token |
+| --- | --- | --- |
+| Runs in | The app's server, as `THESYS_API_KEY` | The browser |
+| Acts as | Whichever user the call passes as `userId`, or the whole org when an `openui.artifacts` call passes none | The one user it was made for |
+| Used for | Creating and editing dashboards, loading their data, admin tools | Showing, listing, and sharing dashboards |
+| Lasts | Until it's revoked | 15 minutes, and the provider gets a new one by itself |
+
+The API key works for every user, so anyone who has it can read and change every dashboard: never send it to the browser. A frontend token is safe there, because it's short-lived and can only do what its user can do.
+
+The API key doesn't say which user is asking, so the app does, with the `userId` and `groupIds` from its own session. OpenUI Cloud has no user accounts to check them against, so use the same id everywhere. If the token is made with an email and the tools use a database id, nothing fails, but users can't open or list the dashboards they just made.
+
+#### The route and the provider
+
+If the app already has a frontend token route, for example for Gateway conversations, use that one, and add `groupIds` if dashboards are shared with groups. Otherwise, add it:
+
 ```ts title="app/api/frontend-token/route.ts"
 import { OpenUIApiError } from "@openuidev/server";
 import { openui } from "@/lib/openui";
@@ -445,86 +466,9 @@ if (part.type === "tool-create_dashboard" || part.type === "tool-edit_dashboard"
 
 Save the tool result with the message. The card renders again when the chat reloads, with the latest version.
 
-## List saved dashboards
+## List, share, and manage saved dashboards
 
-```tsx
-import { useArtifactList } from "@openuidev/react-ui/cloud";
-
-const { artifacts, isLoading, error, hasMore, loadMore, refresh } = useArtifactList({
-  filter: { kind: "dashboard" }, // also name, pinned, isOwner, limit
-});
-```
-
-Each item has `id`, `name`, `kind`, `updatedAt`, `pinned` (by this user), `isOwner`, and `isEditable`; editors also get `shares`. The list holds the user's own dashboards and the ones shared with them: `isOwner: true` keeps only theirs, `false` only shared ones. Open one with `<LiveArtifactRenderer id={id} … />`. A dashboard joins the list as soon as its build starts, and shows there by itself once a renderer opens it. If the build fails, the dashboard is deleted and leaves the list on the next refresh. Pins are per user.
-
-Actions have their own hooks, each returning `isPending` and `error` for its last call:
-
-| Hook | Returns |
-| --- | --- |
-| `useArtifactPin()` | `pin(id)` |
-| `useArtifactUnpin()` | `unpin(id)` |
-| `useArtifactUpdate()` | `update(id, { name })`, which renames the dashboard |
-| `useArtifactDelete()` | `deleteArtifact(id)` (owner only) |
-
-The actions update every list and renderer right away and revert if the request fails. After pinning or unpinning across separate pinned and unpinned lists, `refresh` both. A deleted dashboard can't be restored: add a confirmation step before `deleteArtifact`. Don't let users delete a dashboard while it's being created or edited: the build fails with a 409 when it next tries to save, and the agent reports that the dashboard was deleted. Show delete only when `isOwner`, and rename only when `isEditable` (see [Share dashboards](#share-dashboards)).
-
-## Share dashboards
-
-A dashboard is private to the user who made it. Its owner, and users it's shared with to edit, can share it with a user (`{ type: "user", id }`, the id passed as `userId`) or a group (`{ type: "group", id }`: every user whose `groupIds` include it), at `view` or `edit` access. Groups are the app's own: pass the user's groups as `groupIds` next to `userId` on the frontend token and in every server call, for example `{ userId: session.user.id, groupIds: session.user.teamIds }`. There's no "everyone" share: share with a group everyone is in.
-
-```tsx
-import { useArtifactShare, useArtifactShares, useArtifactUnshare } from "@openuidev/react-ui/cloud";
-
-const { shares, isLoading, error, refresh } = useArtifactShares(id);
-const { share } = useArtifactShare();
-const { unshare } = useArtifactUnshare();
-
-await share(id, { type: "group", id: "team:sales", access: "view" });
-await unshare(id, { type: "group", id: "team:sales" });
-```
-
-- Data tools run with the viewer's own `context`, so a shared dashboard shows each viewer their own data.
-- Show delete only when `isOwner`, and rename, edit and share only when `isEditable`. A user who can open a dashboard but lacks the access gets 403 `insufficient_access`. One who can't open it gets 404, as if it didn't exist.
-- Shares are part of the dashboard, and only users with `isEditable` see them. For others, `shares` is empty and changes fail.
-- Sharing with a target that's already shared changes its access. Sharing with the owner is refused.
-- Anyone who can share can remove any share, including their own, which is how an editor leaves a dashboard.
-- Removing a share takes effect on the next request, and unpins the dashboard for users who pinned it only through that share.
-- Groups ride on the frontend token, so a user removed from a group keeps its dashboards until their next token (up to 15 minutes).
-
-| Limit | Value | Error |
-| --- | --- | --- |
-| Groups per user (`groupIds`) | 10 | 400 `invalid_input` |
-| Length of a user or group id | 1–64 characters | 400 `invalid_input` |
-| Shares per dashboard | 100, at most 10 of them groups | 409 `share_limit_reached` |
-| Pins per user | 500 | 409 `pin_limit_reached` |
-
-## Manage dashboards from the server
-
-Use `openui.artifacts` where there's no browser: a route handler, a background job, an admin tool.
-
-```ts title="app/api/dashboards/route.ts"
-import { openui } from "@/lib/openui";
-import { getSession } from "@/lib/auth"; // your session lookup
-
-export async function GET(request: Request) {
-  const session = await getSession(request);
-  if (!session) return new Response("Unauthorized", { status: 401 });
-
-  const page = await openui.artifacts.list({
-    userId: session.user.id,
-    groupIds: session.user.teamIds,
-    kind: "dashboard",
-    signal: request.signal,
-  });
-  return Response.json(page.data.map(({ id, name, updatedAt }) => ({ id, name, updatedAt })));
-}
-```
-
-- `openui.artifacts` has `list`, `get`, `update`, `delete`, `pin`, `unpin`, `share`, and `unshare`.
-- **With `userId`** (and the user's `groupIds`), a call acts as that user and gets what their frontend token would. The client also sends its `appId`.
-- **Without `userId`**, it acts as the org: it reads, renames, shares, and deletes every user's dashboards. It has no pins, so `pin` and `unpin` need a `userId`.
-- The server and the browser hooks use the same field names, such as `name` and `kind`. In the hooks, `title`, `type`, and the `search` filter are the old names: they still work, but are deprecated.
-- Without the SDK, pass `?user_id=…&app_id=…&group_ids=…` (repeat `group_ids`) on `/v1/artifacts` routes. A `user_id` in the body is ignored, and the call runs as the org.
+Every dashboard is saved as soon as its build starts. To show users their saved dashboards, let them pin, rename, share, or delete one, or manage dashboards from the server, follow [dashboards-manage.md](dashboards-manage.md). It also covers who can do what.
 
 ## Auto-refresh and filters
 
