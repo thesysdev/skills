@@ -18,6 +18,8 @@ Follow the other references as usual ([new-app.md](new-app.md), [existing-app.md
 
 Everything else is unchanged: the component library, rendering, actions, artifacts, theming, and deploy.
 
+Live dashboards are the exception. OpenUI Cloud builds and stores them, so they need `THESYS_API_KEY` even when the chat calls the provider directly. If the user wants dashboards, tell them this before building, and follow [dashboards.md](dashboards.md#add-dashboards-to-an-existing-app). If they want no external service at all, dashboards aren't an option.
+
 ## Save turns with app-owned storage
 
 Without Gateway conversations, the app stores threads itself, usually behind `restStorage` ([endpoints](agent-interface.md#reststorage-endpoints)):

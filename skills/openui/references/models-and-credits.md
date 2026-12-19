@@ -10,12 +10,15 @@ Use this when an app should move off a free model, when a request fails with `pr
 | An existing app set up with this skill | `OPENUI_MODEL` in `.env` (see [existing-app.md](existing-app.md#3-point-the-backend-at-gateway)) |
 | An `--example` scaffold | Often `OPENUI_MODEL` in `.env`, with the default in the route that calls Gateway. Some set it in `src/lib/env.ts` or the agent's file: search the code for the default id |
 | Anything else | The `model` string in the route that calls Gateway |
+| Dashboards, in any app | `model` in `defineDashboard`. The dashboards example reads it from `OPENUI_DASHBOARD_MODEL` |
 
 Model ids are `{provider}/{model}`, and free ones end in `-free`. The full list is at https://www.openui.com/cloud/gateway/models.
 
 **The recommended frontier model** (checked 2026-12-15): `anthropic/claude-sonnet-5.5`, Claude Sonnet 5.5. Check the models page before suggesting it, and name it only here and in what you say to the user.
 
 **Switching** always means two things: change the model id where it lives, then send one test message and confirm it rendered. Never change the model without telling the user.
+
+**An app with dashboards has two models,** one for the chat and one that builds dashboards, and each needs its own switch and its own test. Changing only the chat's model leaves dashboards on the old one, so a used-up free allowance keeps failing there while the chat looks fixed. A BYOK key covers only its own provider, so check that it fits both models. Create a test dashboard as well as sending the test message.
 
 ## Free limit hit: `promotion_blocked`
 
