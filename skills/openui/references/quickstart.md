@@ -76,6 +76,8 @@ Run `create` as [new-app.md](new-app.md#1-choose-the-starting-point) says. Write
 
 ### 4. API key, before any build or integration code
 
+First find out which file the app keeps its key in, because apps differ: most scaffolds use `.env`, and many examples use `.env.local`. Use the file the app's README or its `generate:apiKey` script names, or else the one it already has. Only when there's neither, use `.env`. In Next.js and Vite, `.env.local` wins when both files set the same name, so a key saved in the other file can be ignored. The steps below say `.env`: name the app's file instead, to the user as well.
+
 Say in one line why it's needed now, then ask how the user wants to create it. Don't show the command or the link yet:
 
 > I scaffolded `workout-planner`. Before I build the workout parts, it needs a Thesys API key in `.env`, so I can test it with a real message as soon as it's built.
@@ -95,8 +97,8 @@ When they answer, do only the one they picked:
 
   - **Run it in the background,** or with a time limit above 5 minutes. It waits that long for the sign-in.
   - **Run it only when the key is missing.** Each run creates another key and replaces the one in the file.
-  - Add `--file .env.local` when the app keeps its key there.
-  - It's done when it prints `THESYS_API_KEY written to .env`. It never prints the key. Check the key with the command above.
+  - **Add `--file .env.local` when the app keeps its key there.** Without it, the command writes to `.env`.
+  - It's done when it prints `THESYS_API_KEY written to` and the file. It never prints the key. Check the key with the command above, never by opening or printing the file.
   - **If it says it needs an interactive shell,** no browser could open here, or the CLI is older than 0.6.5. Give the user the command to run instead, in its own `bash` block, starting with `cd <the app folder> &&`, and ask them to tell you when it's done. In Claude Code's desktop app, the block has a Run button that runs it in their Terminal panel.
   - **If the user clicks Deny,** the command stops with `Token exchange failed: authorization response from the server is an error`. Don't pass that on as it is. Say "You declined the sign-in. No key was created.", then ask whether to try again or use B.
   - **If the sign-in fails another way or times out,** say what it printed and ask the same question. After any failed sign-in, don't run the command again unasked: it opens their browser.

@@ -25,7 +25,7 @@ When the user has no app yet, scaffold the dashboards example:
 npx @openuidev/cli@latest create --example assistant-ui-dashboards
 ```
 
-It builds a chat app whose agent creates dashboards from public data. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-get-the-api-key-before-building), then replace the example's data tools, `instructions` (or `preamble`), and agent system prompt with the user's domain. If the example sets `toolChoice: "none"`, remove it unless every new tool has a fixed output: with it, the dashboard model never runs a query before saving the dashboard.
+It builds a chat app whose agent creates dashboards from public data. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-get-the-api-key-before-building). This example keeps its key in `.env.local`, so run the command with `--file .env.local`. Then replace the example's data tools, `instructions` (or `preamble`), and agent system prompt with the user's domain. If the example sets `toolChoice: "none"`, remove it unless every new tool has a fixed output: with it, the dashboard model never runs a query before saving the dashboard.
 
 ## Add dashboards to an existing app
 
@@ -56,6 +56,7 @@ export const dashboards = openui.defineDashboard({
   instructions: [
     "An online store. Dashboards are read by the support team and the founders.",
     "Revenue is in USD cents and excludes refunded orders. An active customer ordered in the last 30 days.",
+    'Show money in US dollars: {type: "currency", currency: "USD"}.',
     "Weeks start on Monday.",
   ].join("\n"),
 });
