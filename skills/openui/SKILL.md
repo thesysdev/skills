@@ -93,6 +93,8 @@ npx @openuidev/cli@latest <command>
 
 Use `pnpm dlx`, `bunx`, or `yarn dlx` in place of `npx` when the project uses that package manager. Use `npx` when there is no project yet.
 
+If the CLI cannot run (no network, a blocked registry, a shell that is not interactive), stop and give the user the exact command to run. Never write by hand what the command would have produced: a scaffolded app, or a generated spec or prompt. A hand-written spec drifts from the library the browser renders, and Gateway then corrects output against the wrong components.
+
 ### Never handle API keys
 
 The user chooses how a key is created, and approves it. `THESYS_API_KEY` is the app's key for OpenUI Gateway; with BYOK, model usage is billed to the user's own provider account (see [Use OpenUI Gateway for inference](#use-openui-gateway-for-inference)). Ask which of two ways the user wants, wait for the answer ([how to ask](references/quickstart.md#how-to-ask)), then do only the one they picked:

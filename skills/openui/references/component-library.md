@@ -226,7 +226,7 @@ npx @openuidev/cli@latest generate src/lib/openui.tsx --spec --out src/lib/openu
 - **Without `--spec`,** `--out prompt.txt` writes the full system prompt and puts the spec next to it as `prompt.spec.json`.
 - **`--json-schema`** writes only the JSON Schema, for other tooling.
 
-Regenerate the spec whenever the library changes, for example from a `prebuild` script. The scaffold keeps it at `src/generated/spec.json`. Follow the project's convention for generated files: some commit them, the examples ignore them in git. Do not commit generated output the project ignores.
+Regenerate the spec whenever the library changes, for example from a `prebuild` script. Never edit a generated spec by hand; if the CLI cannot run, give the user the command. The scaffold keeps it at `src/generated/spec.json`. Follow the project's convention for generated files: some commit them, the examples ignore them in git. Do not commit generated output the project ignores.
 
 After a schema change, read the generated prompt (`npx @openuidev/cli@latest generate <file> --out prompt.txt`). A library that typechecks can still produce an ambiguous or oversized prompt.
 
