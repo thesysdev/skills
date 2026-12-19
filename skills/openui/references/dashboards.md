@@ -153,7 +153,7 @@ Type the context with `defineDashboard<Context>()` and `DataTool<Context>`.
 - Tools are called during the build with the creator's `context`, without asking the user, and their results go to the model provider: keep them read-only, and return small results or accept a limit parameter.
 - Scope data with `context`, which `execute` receives unchanged from the interpreter route. Never take the user or account from `args`: the browser can call any data tool with any arguments.
 - Honor `signal`: queries run on every view, and scripts can call any listed tool.
-- Give each data source its own timeout, under 60 seconds and shorter than the interpreter route's `timeoutMs` ([step 3](#3-add-the-interpreter-route)). During a build, a slower call is cut off. When a saved dashboard opens, your own timeout lets it show a useful message, such as "The analytics service is busy, try again", instead of loading until the whole request fails.
+- Give each data source its own timeout, under 60 seconds and shorter than the interpreter route's `timeoutMs` ([step 4](#4-add-the-interpreter-route)). During a build, a slower call is cut off. When a saved dashboard opens, your own timeout lets it show a useful message, such as "The analytics service is busy, try again", instead of loading until the whole request fails.
 
 #### Fixed and dynamic output
 
@@ -212,83 +212,7 @@ A saved dashboard calls its tools by name every time it opens, often long after 
 - Define the tools once, in `defineDashboard`, never per request. A dashboard needs the same tools when it opens as when it was built.
 - Point tools at sources the deployed app can reach. A tool that reads a local service works while you build, then fails for everyone else. Watch the sources' credentials too: one expired key fails every dashboard that reads that source, for every viewer.
 
-### 3. Add the interpreter route
-
-```ts title="app/api/interpreter/route.ts"
-import { OpenUIApiError, ToolExecutionError } from "@openuidev/server";
-import { dashboards } from "@/lib/openui";
-import { getSession } from "@/lib/auth"; // the app's session lookup
-
-export async function POST(request: Request) {
-  const session = await getSession(request);
-  if (!session) return new Response("Unauthorized", { status: 401 });
-
-  try {
-    const result = await dashboards.interpreter.execute(
-      await request.json(),
-      // Everything the data tools read from `context`, not only the ids OpenUI needs.
-      { userId: session.user.id, groupIds: session.user.teamIds, accountId: session.user.accountId },
-      { signal: request.signal },
-    );
-    return Response.json({ result });
-  } catch (error) {
-    const known = error instanceof ToolExecutionError || error instanceof OpenUIApiError;
-    return Response.json(
-      {
-        error: {
-          code: known ? error.code : "internal_error",
-          message: error instanceof Error ? error.message : String(error),
-        },
-      },
-      { status: known ? (error.status ?? 500) : 500 },
-    );
-  }
-}
-```
-
-Without this route, dashboards render but load no data. Pass the same `context` here as to the agent's tools in [step 5](#5-give-the-agent-the-tools), with every field the data tools read: a missing `accountId` would leave a query without its account filter.
-
-`timeoutMs` (default 60000) sets the total time budget for a request, tools included. Set it a little above the slowest script with caches empty, and raise the route's own limit to match. Too low, and sections fail when a source is slow; too high, and a stuck source keeps a section loading. Builds don't use this setting.
-
-### 4. Add the frontend token route and provider
-
-```ts title="app/api/frontend-token/route.ts"
-import { OpenUIApiError } from "@openuidev/server";
-import { openui } from "@/lib/openui";
-import { getSession } from "@/lib/auth";
-
-export async function POST(request: Request) {
-  const session = await getSession(request);
-  if (!session) return new Response("Unauthorized", { status: 401 });
-
-  try {
-    const token = await openui.createFrontendToken(
-      { userId: session.user.id, groupIds: session.user.teamIds },
-      { signal: request.signal },
-    );
-    return Response.json(token, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (error) {
-    const status = error instanceof OpenUIApiError ? (error.status ?? 500) : 500;
-    return Response.json({ error: "Could not create a frontend token." }, { status });
-  }
-}
-```
-
-Return the token object unchanged. Wrap the part of the app that shows dashboards:
-
-```tsx title="app/providers.tsx"
-"use client";
-
-import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
-
-export function Providers({ children }: { children: React.ReactNode }) {
-  return <OpenUICloudProvider token="/api/frontend-token">{children}</OpenUICloudProvider>;
-}
-```
-
-When the token route needs custom headers, such as an `Authorization` header, pass `token` as an async function that fetches the route and returns the token string.
-
-### 5. Give the agent the tools
+### 3. Give the agent the tools
 
 The dashboard tools run the build inside the chat request until the dashboard is saved, with or without `stream`, so the route needs a timeout long enough for it. `maxDuration` is how Vercel sets it; other hosts have their own setting:
 
@@ -297,10 +221,11 @@ The dashboard tools run the build inside the chat request until the dashboard is
 export const maxDuration = 300;
 ```
 
-`dashboards.tools()` returns `create_dashboard`, `edit_dashboard`, and `get_dashboard`, with descriptions tuned for the model. Build them per request with the signed-in user. With the Vercel AI SDK, pass `stream: true` and the request's signal, and add them to the agent's tools:
+`dashboards.tools()` returns `create_dashboard`, `edit_dashboard`, and `get_dashboard`, with descriptions tuned for the model. Build them per request with the signed-in user from the app's session, and pass every field the data tools read from `context`, such as `accountId` here. With the Vercel AI SDK, pass `stream: true` and the request's signal, and add them to the agent's tools:
 
 ```ts title="app/api/chat/route.ts"
 import { convertToModelMessages, stepCountIs, streamText } from "ai";
+import { dashboards } from "@/lib/openui";
 
 const tools = await dashboards.tools(
   { userId: session.user.id, groupIds: session.user.teamIds, accountId: session.user.accountId },
@@ -373,6 +298,82 @@ Use `dashboards.tools()` unless it doesn't fit: to word the descriptions for the
 - the signed-in user's `context` on every call.
 
 Your descriptions then replace the ones above, so carry over their guidance: what to put in a prompt, that the dashboard model sees only the prompt, to edit instead of making a new dashboard, and to say when a build fails. https://www.openui.com/docs/dashboards/add-to-your-agent has full examples.
+
+### 4. Add the interpreter route
+
+```ts title="app/api/interpreter/route.ts"
+import { OpenUIApiError, ToolExecutionError } from "@openuidev/server";
+import { dashboards } from "@/lib/openui";
+import { getSession } from "@/lib/auth"; // the app's session lookup
+
+export async function POST(request: Request) {
+  const session = await getSession(request);
+  if (!session) return new Response("Unauthorized", { status: 401 });
+
+  try {
+    const result = await dashboards.interpreter.execute(
+      await request.json(),
+      // Everything the data tools read from `context`, not only the ids OpenUI needs.
+      { userId: session.user.id, groupIds: session.user.teamIds, accountId: session.user.accountId },
+      { signal: request.signal },
+    );
+    return Response.json({ result });
+  } catch (error) {
+    const known = error instanceof ToolExecutionError || error instanceof OpenUIApiError;
+    return Response.json(
+      {
+        error: {
+          code: known ? error.code : "internal_error",
+          message: error instanceof Error ? error.message : String(error),
+        },
+      },
+      { status: known ? (error.status ?? 500) : 500 },
+    );
+  }
+}
+```
+
+Without this route, dashboards render but load no data. Pass the same `context` here as to the agent's tools in [step 3](#3-give-the-agent-the-tools), with every field the data tools read: a missing `accountId` would leave a query without its account filter.
+
+`timeoutMs` (default 60000) sets the total time budget for a request, tools included. Set it a little above the slowest script with caches empty, and raise the route's own limit to match. Too low, and sections fail when a source is slow; too high, and a stuck source keeps a section loading. Builds don't use this setting.
+
+### 5. Add the frontend token route and provider
+
+```ts title="app/api/frontend-token/route.ts"
+import { OpenUIApiError } from "@openuidev/server";
+import { openui } from "@/lib/openui";
+import { getSession } from "@/lib/auth";
+
+export async function POST(request: Request) {
+  const session = await getSession(request);
+  if (!session) return new Response("Unauthorized", { status: 401 });
+
+  try {
+    const token = await openui.createFrontendToken(
+      { userId: session.user.id, groupIds: session.user.teamIds },
+      { signal: request.signal },
+    );
+    return Response.json(token, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    const status = error instanceof OpenUIApiError ? (error.status ?? 500) : 500;
+    return Response.json({ error: "Could not create a frontend token." }, { status });
+  }
+}
+```
+
+Return the token object unchanged. Wrap the part of the app that shows dashboards:
+
+```tsx title="app/providers.tsx"
+"use client";
+
+import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return <OpenUICloudProvider token="/api/frontend-token">{children}</OpenUICloudProvider>;
+}
+```
+
+When the token route needs custom headers, such as an `Authorization` header, pass `token` as an async function that fetches the route and returns the token string.
 
 ### 6. Render the tool result
 
@@ -532,9 +533,9 @@ dashboards = openui.define_dashboard(
 user = {"user_id": session.user_id, "group_ids": session.team_ids}
 context = {**user, "account_id": session.account_id}  # everything the data tools read
 
-token = openui.create_frontend_token(**user)  # the frontend token route
-result = dashboards.interpreter.execute(body, context)  # the interpreter route; return {"result": result}
 tools = dashboards.tools(context)  # the agent's tools: name, description, input_schema, execute
+result = dashboards.interpreter.execute(body, context)  # the interpreter route; return {"result": result}
+token = openui.create_frontend_token(**user)  # the frontend token route
 page = openui.artifacts.list(**user, kind="dashboard")
 ```
 
