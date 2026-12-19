@@ -99,7 +99,7 @@ const ordersByDay = z.object({
   status: z.enum(["paid", "refunded", "all", ""]).nullish().describe("Default: all."),
 });
 
-type Context = { userId: string; groupIds?: string[]; accountId: string };
+export type Context = { userId: string; groupIds?: string[]; accountId: string };
 
 export const dataTools: Record<string, DataTool<Context>> = {
   get_orders_by_day: {
@@ -266,11 +266,11 @@ The tool result must reach the browser. Check the stream format in [artifacts.md
 
 The tool descriptions carry the guidance the model needs:
 - create only when asked, and "it" means the latest dashboard;
-- describe what to show and who it's for, with no numbers, and leave the layout, queries, and filters to the dashboard model;
+- describe what to show and who it's for, with no numbers, and leave the layout, queries, and filters to the dashboard model unless the user asked for them;
 - reply in one sentence.
 
 `create_dashboard` also lists the data tools dashboards can show, taken from `defineDashboard`. The agent's system prompt needs little more about dashboards:
-- **Don't tell the agent to list sections, charts, or filters**, and remove existing guidance that does. The dashboard model builds what's listed and little else, so a listed layout gives a thinner dashboard.
+- **Tell the agent not to list sections, charts, or filters unless the user asked for them**, and remove existing guidance that says to list them. The dashboard model builds what's listed and little else, so a layout the agent made up gives a thinner dashboard. A layout the user did ask for belongs in the prompt.
 - **Help the agent find older dashboards.** It knows the ids from its own chat only. To let users change a dashboard from an earlier one, give the agent a tool that lists the user's dashboards with `openui.artifacts.list`, passing the `userId` and `groupIds` from the session: without them, the call lists every dashboard in the org.
 - **Keep business terms in `instructions`**, because the dashboard model doesn't see the agent's system prompt.
 
@@ -281,6 +281,8 @@ When dashboards use a query tool, give the agent its own tools to list the table
 The dashboard model still calls the data tools itself during the build, and that's expected: none of the agent's results reach it, so it checks every query again. A better prompt makes that shorter, and a thin one still works but takes longer.
 
 #### What goes in a prompt
+
+The agent writes the prompt for each dashboard, so good prompts are something to teach it, in two places: the `prompt` parameter's description on the create tool, which the model reads as it fills that field in, and the system prompt. `dashboards.tools()` already has the first. When you write your own create tool, add it yourself, as in [Writing your own tools](#writing-your-own-tools).
 
 A good prompt says what to show, who it's for, and which data holds it. Name the tables, how they join, and which columns hold money or dates, rather than writing SQL: the dashboard model writes and checks the queries itself.
 - **Better:** "Refund trends for the support team. Orders and refunds are in the `orders` and `refunds` tables; refunds link to orders by `order_id`. They care most about refunds by reason."
@@ -297,7 +299,36 @@ Use `dashboards.tools()` unless it doesn't fit: to word the descriptions for the
 - the response of `dashboards.create()` and `dashboards.edit()`, returned unchanged, so the renderer can read it;
 - the signed-in user's `context` on every call.
 
-Your descriptions then replace the ones above, so carry over their guidance: what to put in a prompt, that the dashboard model sees only the prompt, to edit instead of making a new dashboard, and to say when a build fails. https://www.openui.com/docs/dashboards/add-to-your-agent has full examples.
+Your descriptions then replace the ones above, so carry over their guidance: when to create and when to edit, what to put in a prompt, and to say when a build fails. Start from this wording and adapt it to the app:
+
+```ts title="lib/dashboard-tools.ts"
+import { tool } from "ai";
+import { z } from "zod";
+import type { Context } from "@/lib/data";
+import { dashboards } from "@/lib/openui";
+
+export const createDashboard = (context: Context) =>
+  tool({
+    description:
+      "Create a live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, " +
+      "use edit_dashboard. Returns once the dashboard is saved, or says why it couldn't be built: then say so and why. " +
+      "The user sees the dashboard, so reply in one short sentence.",
+    inputSchema: z.object({
+      title: z.string().min(1).describe('A short name for the dashboard, such as "Refunds by reason".'),
+      prompt: z.string().min(1).describe(
+        "What the user wants to see and who it's for, and which data to use: the tables or events, and how they join. " +
+          "Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. " +
+          "The dashboard model sees only this prompt and the data, not the chat or other dashboards: include every name, id and preference " +
+          "from the conversation, and to reuse parts of another dashboard, describe them here. " +
+          "No numbers: the dashboard loads them. Leave out the title: it's passed separately.",
+      ),
+    }),
+    execute: ({ title, prompt }, { abortSignal }) =>
+      dashboards.create({ title, prompt }, context, { stream: true, signal: abortSignal }),
+  });
+```
+
+For `edit_dashboard`, describe `prompt` as the one change to make, written to stand alone, because the dashboard model sees the dashboard but not the chat. https://www.openui.com/docs/dashboards/add-to-your-agent shows all three tools written out.
 
 ### 4. Add the interpreter route
 
