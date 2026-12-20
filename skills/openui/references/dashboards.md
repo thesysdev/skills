@@ -27,6 +27,8 @@ npx @openuidev/cli@latest create --example assistant-ui-dashboards
 
 It builds a chat app whose agent creates dashboards from public data. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-get-the-api-key-before-building). This example keeps its key in `.env.local`, so run the command with `--file .env.local`. Then replace the example's data tools, `instructions` (or `preamble`), and agent system prompt with the user's domain. If the example sets `toolChoice: "none"`, remove it unless every new tool has a fixed output: with it, the dashboard model never runs a query before saving the dashboard.
 
+Give the app its own `appId` too, where the example creates its client in `src/lib/openui.ts`: `new OpenUIClient({ baseUrl, appId: "coffee-shop" })`. The example has no sign-in, so every app made from it uses the same demo user, and without an `appId` the saved list also shows dashboards that other apps made with the same account. Set it before the first dashboard is made, because dashboards made without it no longer show once it's there.
+
 ## Add dashboards to an existing app
 
 Get the API key first. Dashboards are built and stored in OpenUI Cloud, so they need `THESYS_API_KEY` even when the app's chat calls OpenAI, Anthropic, or Google directly with its own key. If the key is missing, ask the user how they want to create it, as in [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code), and wait for it before building: without it, every dashboard call fails with `missing_api_key`. The key is free to create, and so is the default dashboard model.

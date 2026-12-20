@@ -2,7 +2,7 @@
 
 Use this with [dashboards.md](dashboards.md) when the app's server is in Python.
 
-`openui-server` on PyPI is `@openuidev/server` in Python, so don't port the JavaScript code. It needs Python 3.11 or later, and OpenUI Dashboards needs `openui-server` 0.9.4 or later. The browser side stays React, and generating the library spec still needs Node: point `--out` at a path the Python server ships with.
+`openui-server` on PyPI is `@openuidev/server` in Python, so use it for everything it covers. If it's missing something that these pages use from the TypeScript SDK, implement a matching version in Python. It needs Python 3.11 or later, and OpenUI Dashboards needs `openui-server` 0.9.4 or later. The browser side stays React, and generating the library spec still needs Node: point `--out` at a path the Python server ships with.
 
 The steps in [dashboards.md](dashboards.md) are the same, with Python names:
 
