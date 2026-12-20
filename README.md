@@ -38,6 +38,8 @@ Once installed, try prompts such as:
 | [`agent-interface.md`](skills/openui/references/agent-interface.md) | Agent Interface: stream adapters, storage, shell slots, and navigation |
 | [`artifacts.md`](skills/openui/references/artifacts.md) | Tool output as artifacts: renderers, parser inputs, and storage |
 | [`dashboards.md`](skills/openui/references/dashboards.md) | OpenUI Dashboards, live dashboards an agent builds: `defineDashboard`, data tools, create, edit, and get tools, the interpreter route, the frontend token, and rendering |
+| [`dashboards-tools.md`](skills/openui/references/dashboards-tools.md) | Tools and prompts for OpenUI Dashboards: describing data tools, SQL and other query tools, tool rounds, MCP servers, teaching the agent to write dashboard prompts, and writing its dashboard tools yourself |
+| [`dashboards-python.md`](skills/openui/references/dashboards-python.md) | OpenUI Dashboards from a Python server |
 | [`dashboards-manage.md`](skills/openui/references/dashboards-manage.md) | Managing OpenUI Dashboards: who can do what, listing, pinning, renaming, sharing, and deleting, and managing them from the server |
 | [`theming.md`](skills/openui/references/theming.md) | `ThemeProvider`, tokens, and light/dark/system mode |
 | [`reliability.md`](skills/openui/references/reliability.md) | DevTools, Reliability (Monitor, Debug, Autofix), and fixing generation errors |

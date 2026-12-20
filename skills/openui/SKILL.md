@@ -168,7 +168,7 @@ New apps and integrations start on a free model, whose id ends in `-free`. Don't
 
 ### Use `openui-server` on a Python backend
 
-`openui-server` on PyPI is `@openuidev/server` in Python: dashboards, saved artifacts, conversations, search, Autofix, and `generate_system_prompt` for Gateway. Use it instead of porting the JavaScript code. The browser side, and the CLI that generates the library spec, still need Node. See the [reference](https://www.openui.com/docs/api-reference/server-python).
+`openui-server` on PyPI is `@openuidev/server` in Python: dashboards, saved artifacts, conversations, search, Autofix, and `generate_system_prompt` for Gateway. Use it instead of porting the JavaScript code. The browser side, and the CLI that generates the library spec, still need Node. For dashboards, see [dashboards-python.md](references/dashboards-python.md). See the [reference](https://www.openui.com/docs/api-reference/server-python).
 
 ## Package map
 
