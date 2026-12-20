@@ -8,7 +8,7 @@ Follow the other references as usual ([new-app.md](new-app.md), [existing-app.md
 
 | Topic | With Gateway | Direct provider |
 | --- | --- | --- |
-| API key | You run `generate-api-key` with the user's OK, and they sign in, for `THESYS_API_KEY` | No `generate-api-key` and no `THESYS_API_KEY`. The user adds their provider key (for example `OPENAI_API_KEY`) to `.env` themselves. |
+| API key | You run `generate-api-key` with the user's OK, and they sign in, for `THESYS_API_KEY` | No `generate-api-key` and no `THESYS_API_KEY`, unless the app uses OpenUI Dashboards. The user adds their provider key (for example `OPENAI_API_KEY`) to `.env` themselves. |
 | Client | OpenAI client with `baseURL: "https://api.thesys.dev/v1"` | The provider's own client with its default base URL |
 | Model ids | `{provider}/{model}`, such as `openai/gpt-6.2-sol` | The provider's own ids, such as `gpt-6.2-sol`. Gateway's free models do not apply. |
 | System prompt | `generateSystemPrompt({ cloud: true, library, promptOptions, instructions })` | `generateSystemPrompt({ library, promptOptions })`. No `cloud`, no `instructions`. |
@@ -17,6 +17,8 @@ Follow the other references as usual ([new-app.md](new-app.md), [existing-app.md
 | Reliability | Automatic | None, unless the app adds the Autofix API or the Observability SDK ([reliability.md](reliability.md#connect-your-data)). DevTools in development |
 
 Everything else is unchanged: the component library, rendering, actions, artifacts, theming, and deploy.
+
+OpenUI Dashboards is the exception. OpenUI Cloud builds and stores the dashboards, so they need `THESYS_API_KEY`, `@openuidev/server`, and the frontend token route even when the chat calls the provider directly. Keep all three when the steps below remove them. If the user wants dashboards, tell them this before building, and follow [dashboards.md](dashboards.md#add-dashboards-to-an-existing-app). If they want no external service at all, dashboards aren't an option.
 
 ## Save turns with app-owned storage
 
@@ -89,8 +91,8 @@ In the default (LangGraph) scaffold:
    - Remove the `afterAgent` middleware that saves the turn to Gateway.
 2. `src/lib/models.tsx`: use the provider's model ids, and remove the free-model entries.
 3. `src/components/cloud-chat.tsx`: remove `useOpenuiCloudStorage`, and pass `restStorage(...)`, a custom `ChatStorage`, or no `storage`.
-4. Delete `src/app/api/frontend-token/route.ts`, and remove `@openuidev/server` with the package manager.
-5. `.env.example`: replace `THESYS_API_KEY`, `DEMO_USER_ID`, and `APP_ID` with the provider key.
+4. Delete `src/app/api/frontend-token/route.ts`, and remove `@openuidev/server` with the package manager. Keep both if the app uses OpenUI Dashboards.
+5. `.env.example`: replace `THESYS_API_KEY`, `DEMO_USER_ID`, and `APP_ID` with the provider key. If the app uses OpenUI Dashboards, add the provider key and keep the rest.
 
 With `--backend-framework vercel-ai-sdk`, change `src/app/api/chat/route.ts` to `createOpenAI({ apiKey: process.env.OPENAI_API_KEY }).chat(model)`, use the full prompt, and make the same storage and `.env` changes.
 
@@ -104,4 +106,4 @@ With `--backend-framework vercel-ai-sdk`, change `src/app/api/chat/route.ts` to 
 1. Requests go to the provider directly, with its own model id.
 2. The system prompt is the full prompt, not a `]]>openui:config` block.
 3. The UI builds up while it streams.
-4. No `THESYS_API_KEY`, frontend-token route, or `useOpenuiCloudStorage` remains, and the provider key appears in no client file.
+4. No `THESYS_API_KEY`, frontend-token route, or `useOpenuiCloudStorage` remains, and the provider key appears in no client file. An app that uses OpenUI Dashboards keeps the first two.

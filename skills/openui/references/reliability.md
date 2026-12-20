@@ -26,7 +26,7 @@ import * as Observability from "@openuidev/observability-cloud";
 Observability.init({ apiKey: process.env.NEXT_PUBLIC_OPENUI_CLIENT_KEY! });
 ```
 
-It takes a **client key**, made for the browser, which the user creates at https://console.thesys.dev/keys/create-client?from=agent. Never use `THESYS_API_KEY` here.
+It takes a **client key**, made for the browser, which the user creates at https://console.thesys.dev/keys/create-client?from=agent. Never use `THESYS_API_KEY` here: it would give anyone who opens the page access to the whole organization. A frontend token doesn't work here either. [SKILL.md](../SKILL.md#use-the-right-credential-in-the-right-place) compares the three.
 
 ## Find what breaks
 

@@ -66,7 +66,7 @@ Call adapter factories with `()`. For a custom transport, implement `ChatLLM` di
 
 `useOpenuiCloudStorage` options:
 
-- `token`: the URL of the app's frontend-token route, which the hook calls with `POST` and which returns `{ token, expires_at }`; or a function that returns a token.
+- `token`: the URL of the app's frontend-token route, which the hook calls with `POST` and which returns `{ token, expires_at }`; or a function that returns a token. [SKILL.md](../SKILL.md#use-the-right-credential-in-the-right-place) explains why the browser uses a token and not the API key.
 - `features.artifact` (default `true`): stored-artifact reads and edits.
 - `apiBaseUrl` (default `https://api.thesys.dev`).
 
