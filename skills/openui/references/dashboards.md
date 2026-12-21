@@ -66,7 +66,7 @@ export const dashboards = openui.defineDashboard({
 
 - `library`: the library's JSON spec. `tools`, `mcp`, or both are required.
 - `model`: `provider/model`. Use `google/gemini-4-neon-free`, the recommended dashboard model, unless the user picks another. See https://www.openui.com/docs/gateway/models. This model is separate from the chat's, and needs its own way to pay: a provider key the user added (BYOK) covers only that provider's models. With an OpenAI key, for example, the chat can run on `openai/*`, but a paid `google/*` dashboard model still needs credits or a Google key. When the chat works and every dashboard fails, check this first ([models-and-credits.md](models-and-credits.md)).
-- `instructions`: the business context that goes with every build and edit: what the business does, who reads the dashboards, its terms and how key metrics are calculated, units, currency, calendar, and quirks in the data. Look for these in the app's UI text, enums, and schema, and ask the user about a definition you can't find, because the dashboard model would otherwise guess it. They're the same for every user, so leave out anything about one user or one request: that goes in the prompt.
+- `instructions`: the business context that goes with every build and edit: what the business does, who reads the dashboards, its terms and how key metrics are calculated, units, currency, calendar, and quirks in the data. Look for these in the app's UI text, enums, and schema, and ask the user about a definition you can't find, because the dashboard model would otherwise guess it. They're the same for every user, so leave out anything about one user or one request: that goes in the prompt. The refresh line is required in every app: see [Refresh and filters](#refresh-and-filters).
 - `promptOptions`: how to build dashboards rather than what the business is. It has three fields: `preamble` (the prompt's opening line), `examples` (example dashboards in OpenUI Lang, as strings), and `additionalRules` (house rules, such as "Start every dashboard with a row of KPI cards"). Without it, OpenUI's defaults apply, so add it only when the user wants a different style. To build on the library's own `promptOptions`, pass `examples` and `additionalRules` by name: the whole object is refused.
 - `maxToolRounds` and `toolChoice`: how much the model may explore the data before it writes the dashboard. The defaults suit most apps, so read [Tool rounds](dashboards-tools.md#tool-rounds) before changing either.
 - `reasoningEffort`: how much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`. Use `"low"` unless the user picks another.
@@ -219,6 +219,7 @@ The tool descriptions carry the guidance the model needs:
 - **Help the agent find older dashboards.** It knows the ids from its own chat only. To let users change a dashboard from an earlier one, give the agent a tool that lists the user's dashboards with `openui.artifacts.list`, passing the `userId` and `groupIds` from the session: without them, the call lists every dashboard in the org.
 - **Keep business terms in `instructions`**, because the dashboard model doesn't see the agent's system prompt.
 - **Ask for what to show and who it's for, not a layout.** The dashboard model sees only the prompt, not the chat, so the prompt has to carry every name, id, and preference from the conversation.
+- **Pass on any refresh interval the user asks for**, such as "refresh every 10 seconds". Every other query gets the interval from `instructions` ([Refresh and filters](#refresh-and-filters)).
 
 [The agent's prompts and tools](dashboards-tools.md#the-agents-prompts-and-tools) in dashboards-tools.md has examples of good and bad prompts. Read it when dashboards use a query tool, because the agent then does better with its own tools to look at the data first, and when `dashboards.tools()` doesn't fit and you write the tools yourself.
 
@@ -365,9 +366,15 @@ Save the tool result with the message. The card renders again when the chat relo
 
 Every dashboard is saved as soon as its build starts. To show users their saved dashboards, let them pin, rename, share, or delete one, or manage dashboards from the server, follow [dashboards-manage.md](dashboards-manage.md). It also covers who can do what.
 
-## Auto-refresh and filters
+## Refresh and filters
 
-The dashboard model adds filters that fit the data by itself. When the user wants a particular filter or a refresh, put it in the `create_dashboard` prompt or an edit, for example "refresh the open tickets every minute" or "add a status filter". Filters and refreshes reload data through the interpreter route without a model call.
+**Every dashboard must refresh itself**, or one left open keeps showing old numbers. Always add this line to `instructions`:
+
+```text
+Every Query must have a refresh interval: 30 or 60 seconds, unless the request gives another.
+```
+
+A saved dashboard gets its interval the next time it's edited. The dashboard model adds filters by itself; when the user wants a particular one, put it in the `create_dashboard` prompt or an edit, for example "add a status filter". Refreshes and filters reload data without a model call.
 
 ## Rules
 
@@ -376,6 +383,7 @@ The dashboard model adds filters that fit the data by itself. When the user want
 - **A dashboard always has a user.** `create`, `edit`, `get`, and the interpreter refuse a context without `userId`. OpenUI Cloud answers a dashboard request from the API key alone with 400 `needs_user`.
 - **Treat the `create` and `edit` response as opaque.** Return it unchanged as the tool result, and pass it unchanged to `LiveArtifactRenderer`. Don't parse it or build it by hand.
 - **One edit at a time.** While a dashboard is being created or edited, `edit` throws `OpenUIApiError` with status 409; it isn't queued. The tool throws it. The AI SDK, LangChain and Mastra hand its message to the model; with the OpenAI SDK there's no framework, so catch it yourself. The model can then ask the user to try again. If a build or edit stopped partway, the dashboard is free again within 5 minutes. If a dashboard's first build failed, there's nothing to edit, so create a new one.
+- **Every query has a refresh interval.** Keep the refresh line in `instructions` ([Refresh and filters](#refresh-and-filters)).
 - **Use one library on both sides.** The spec passed to `defineDashboard` and the `library` passed to the renderer must come from the same library and version. Regenerate the spec after changing the library.
 - **Keep `THESYS_API_KEY` on the server.** The browser uses only the frontend token. The user creates the key (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
 - **Don't retry key and credit errors automatically.** A rejected provider key or missing credits fail the same way until someone fixes them, and a used-up free allowance until it resets, so a retry loop only adds failed requests. Show the error's `message`, which says what to fix and where, and follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them).
@@ -385,7 +393,7 @@ The dashboard model adds filters that fit the data by itself. When the user want
 
 1. The spec generates, and the app builds.
 2. Asking for a dashboard calls `create_dashboard` with a prompt that lists no sections, charts, or filters the user didn't ask for: the card appears at once, shows the build steps, then the dashboard fills in, and the chat route doesn't time out.
-3. The dashboard shows data, and the interpreter route returns `{ result }` with no errors in the server log.
+3. The dashboard shows data, and the interpreter route returns `{ result }` with no errors in the server log. In the `content` that `get_dashboard` returns, every `Query(...)` ends with a refresh interval.
 4. A follow-up ("add a table of the largest orders") calls `edit_dashboard` with the same id, and the open dashboard updates.
 5. After a reload, the chat shows the dashboard again, and it appears in `useArtifactList`.
 6. A second user can't open the first user's dashboard unless it's shared with them or one of their groups. A viewer can't rename, edit or delete it (403). Removing the share hides it from them on their next request and drops any pin they made through it.
