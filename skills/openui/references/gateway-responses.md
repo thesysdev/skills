@@ -14,7 +14,7 @@ import { promptOptions } from "@/lib/prompt-options";
 const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input,
-  instructions: generateSystemPrompt({ cloud: true, library: library as LibrarySpec, promptOptions }),
+  instructions: generateSystemPrompt({ library: library as LibrarySpec, promptOptions }),
   stream: true,
 });
 ```
