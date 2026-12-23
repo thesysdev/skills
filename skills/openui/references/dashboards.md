@@ -355,7 +355,7 @@ if (part.type === "tool-create_dashboard" || part.type === "tool-edit_dashboard"
 - In place: `preview={false}`, for a full page or an app-managed panel.
 - `id` replaces `response` to open a saved dashboard.
 - Slots (`Preview`, `Chrome`, `ChromeTitle`, `EditedNotice`, `Content`, `Loading`, `Error`, …) are passed as children to change or replace each part. A slot you give children shows only those, so when you customize `Content`, keep `Pending`, `Loading`, and `Error` in it: without them, the dashboard shows nothing while it builds, loads, or fails. `useArtifactRenderer()` inside a slot returns `isStreaming`, `isFetching`, `error`, `retry`, `isOwner`, `isEditable`, and `justUpdated`.
-- Refresh: an open dashboard has a Refresh button in its bar (`@openuidev/react-ui` 0.20.8 or later). It runs the queries again without a model call, and keeps the filters and the current numbers while they load. It's hidden when the dashboard has no queries. If you replace the children of `ChromeActions`, add `RefreshButton` to keep it, and leave out `ChromeLoader`, because the button shows "Loading data…" itself. For your own button, call `refresh()` from `useArtifactRenderer()`.
+- Refresh button: it's in the bar by default ([Refresh and filters](#refresh-and-filters)). If you replace the children of `ChromeActions`, add `RefreshButton` to keep it, and leave out `ChromeLoader`, because the button shows "Loading data…" itself. For your own button, call `refresh()` from `useArtifactRenderer()`.
 - Data sources: `enableProvenance` adds a Sources button and an inspect toggle to the bar. Clicking a number or a component shows the query behind it, its result, and the formula in between. By default, a source shows the tool's name and arguments. With a query tool, pass `describeSource` to the `Provenance` slot, so users see the SQL that ran.
 - An open dashboard checks for changes every 30s (`pollInterval` on `OpenUICloudProvider` or the renderer, at least 3s, `false` to turn off): a new version (a save, or an AI edit as it generates) streams in live with filters kept, a rename or access change updates the title, `isOwner` and `isEditable`, and a delete or unshare clears it, shows an error and drops it from lists (it comes back if shared again). Hide Edit and Share from `useArtifactRenderer().isEditable` so they react live.
 - `ThemeProvider` from `@openuidev/dashboard-library` sets `"light"` or `"dark"` mode. See [theming.md](theming.md) for the app's own theme.
@@ -374,7 +374,11 @@ Every dashboard is saved as soon as its build starts. To show users their saved 
 Every Query must have a refresh interval: 30 or 60 seconds, unless the request gives another.
 ```
 
-A saved dashboard gets its interval the next time it's edited. The dashboard model adds filters by itself; when the user wants a particular one, put it in the `create_dashboard` prompt or an edit, for example "add a status filter". Refreshes and filters reload data without a model call.
+A saved dashboard gets its interval the next time it's edited.
+
+Users can also refresh a dashboard themselves, with the Refresh button in its bar (`@openuidev/react-ui` 0.20.8 or later). It keeps the filters, and the current numbers while the new ones load.
+
+The dashboard model adds filters by itself; when the user wants a particular one, put it in the `create_dashboard` prompt or an edit, for example "add a status filter". Refreshes and filters reload data without a model call.
 
 ## Rules
 
