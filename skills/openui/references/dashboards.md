@@ -173,7 +173,7 @@ const result = streamText({
 
 With `stream: true`, create and edit yield two responses:
 - the first as soon as the dashboard has an id ("Started…" for a new dashboard), so the renderer shows it building;
-- the last, "Created…", "Edited…", or "Couldn't…", once it's saved or failed.
+- the last, once the build ends: "Created…" or "Edited…" when it's saved, "Didn't create…" or "No changes to…" when the dashboard model says why it can't do it, and "Couldn't…" when it failed.
 
 The model reads the last one, which also says whether the build failed. `signal` stops a build when the chat request ends.
 
@@ -188,6 +188,20 @@ What `execute` returns:
 
 A failed build returns its "Couldn't…" message. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
 
+Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: see [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance). The free model for dashboards is `google/gemini-4-neon-free`.
+
+The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
+
+#### When the dashboard model says no
+
+Sometimes the dashboard model answers in words instead of building, for example when no data tool has the data. The response is then "Didn't create the dashboard: <its reason>", or "No changes to the dashboard: <its reason>" for an edit, which leaves the dashboard as it was. This is a normal result, not an error.
+
+Hand it to the agent's model as it is, like any other response, so the agent can explain the reason to the user and say what would help. Don't replace it with a general "something went wrong", shorten it, or retry the same prompt. If you wrote the agent's tools or system prompt yourself, tell the agent to do this: a rule such as "always reply in one short sentence" is only for dashboards that were built.
+
+When the reason is missing data, add a data tool that returns it, then ask again.
+
+"Created…" and "Edited…" can also end with "Check its data: …". The dashboard is saved, but a data tool or script it uses failed or came back empty in its last run: see [When a data tool fails](dashboards-tools.md#when-a-data-tool-fails).
+
 #### When a build or edit fails
 
 The "Couldn't…" message often comes without an error `type`, so go by its words, and show them to the user as they are:
@@ -195,25 +209,18 @@ The "Couldn't…" message often comes without an error `type`, so go by its word
 | The message says | What to do |
 | --- | --- |
 | Credits, a limit, an API key, or "There was an error from your BYOK provider" | Follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them), for the dashboard model rather than the chat's |
-| "output is incomplete or truncated", or that the output limit was reached | Usually, the dashboard didn't fit in one reply. Try once more, then create a smaller dashboard and add the other sections with edits, one at a time |
-| "openui-lang validation failed", with any other reason | The dashboard model wrote a dashboard that couldn't be repaired. Try once more, then ask for less in one dashboard, or suggest a stronger dashboard model |
+| "The model didn't return a usable dashboard" | Try once more. If it fails again, the dashboard may be too large for one reply: create a smaller one, then add the other sections with edits, one at a time. Or suggest a stronger dashboard model |
 | "dashboard scripts are invalid" | A script still failed after a repair, often because a data tool failed when the model tested it. If the message names a tool, [fix that tool](dashboards-tools.md#when-a-data-tool-fails) first, then build again |
 | "terminated", or "stream ended before the build did" | The connection dropped. Try again. If it keeps happening at about the same time into the build, raise the route's time limit |
-| "Internal server error" | Try once more. On an edit, it can also mean that the model returned no changes: name the section and the exact change, and check that a data tool has the data it needs. If it still fails, give the user the time and the dashboard's id to report |
+| "Internal server error" | Try once more. If it still fails, give the user the time and the dashboard's id to report |
 | "Managed openui config …" | The component library is missing or in the wrong form. Build with `defineDashboard`, which sends it, never by calling the dashboard API by hand. If the app already does, upgrade `@openuidev/server` and generate the spec again |
-
-If the dashboard model answers that it has no data for the request, add a data tool that returns it, then ask again.
-
-Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: see [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance). The free model for dashboards is `google/gemini-4-neon-free`.
-
-The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
 
 #### What the agent needs to know
 
 The tool descriptions carry the guidance the model needs:
 - create only when asked, and "it" means the latest dashboard;
 - describe what to show and who it's for, with no numbers, and leave the layout, queries, and filters to the dashboard model unless the user asked for them;
-- reply in one sentence.
+- reply in one sentence, or, when nothing was built or changed, say so and why.
 
 `create_dashboard` also lists the data tools dashboards can show, taken from `defineDashboard`. The agent's system prompt needs little more about dashboards:
 - **Tell the agent not to list sections, charts, or filters unless the user asked for them**, and remove existing guidance that says to list them. The dashboard model builds what's listed and little else, so a layout the agent made up gives a thinner dashboard. A layout the user did ask for belongs in the prompt.
@@ -355,6 +362,7 @@ if (part.type === "tool-create_dashboard" || part.type === "tool-edit_dashboard"
 - In place: `preview={false}`, for a full page or an app-managed panel.
 - `id` replaces `response` to open a saved dashboard.
 - Slots (`Preview`, `Chrome`, `ChromeTitle`, `EditedNotice`, `Content`, `Loading`, `Error`, …) are passed as children to change or replace each part. A slot you give children shows only those, so when you customize `Content`, keep `Pending`, `Loading`, and `Error` in it: without them, the dashboard shows nothing while it builds, loads, or fails. `useArtifactRenderer()` inside a slot returns `isStreaming`, `isFetching`, `error`, `retry`, `isOwner`, `isEditable`, and `justUpdated`.
+- Refresh: an open dashboard has a Refresh button in its bar (`@openuidev/react-ui` 0.20.8 or later). It runs the queries again without a model call, and keeps the filters and the current numbers while they load. It's hidden when the dashboard has no queries. If you replace the children of `ChromeActions`, add `RefreshButton` to keep it, and leave out `ChromeLoader`, because the button shows "Loading data…" itself. For your own button, call `refresh()` from `useArtifactRenderer()`.
 - Data sources: `enableProvenance` adds a Sources button and an inspect toggle to the bar. Clicking a number or a component shows the query behind it, its result, and the formula in between. By default, a source shows the tool's name and arguments. With a query tool, pass `describeSource` to the `Provenance` slot, so users see the SQL that ran.
 - An open dashboard checks for changes every 30s (`pollInterval` on `OpenUICloudProvider` or the renderer, at least 3s, `false` to turn off): a new version (a save, or an AI edit as it generates) streams in live with filters kept, a rename or access change updates the title, `isOwner` and `isEditable`, and a delete or unshare clears it, shows an error and drops it from lists (it comes back if shared again). Hide Edit and Share from `useArtifactRenderer().isEditable` so they react live.
 - `ThemeProvider` from `@openuidev/dashboard-library` sets `"light"` or `"dark"` mode. See [theming.md](theming.md) for the app's own theme.

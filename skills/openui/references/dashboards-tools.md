@@ -136,7 +136,7 @@ Use `dashboards.tools()` unless it doesn't fit: to word the descriptions for the
 - the response of `dashboards.create()` and `dashboards.edit()`, returned unchanged, so the renderer can read it;
 - the signed-in user's `context` on every call.
 
-Your descriptions then replace the ones from `dashboards.tools()`, so carry over their guidance: when to create and when to edit, what to put in a prompt, and to say when a build fails. Start from this wording and adapt it to the app:
+Your descriptions then replace the ones from `dashboards.tools()`, so carry over their guidance: when to create and when to edit, what to put in a prompt, and to say why when nothing was built. Start from this wording and adapt it to the app:
 
 ```ts title="lib/dashboard-tools.ts"
 import { tool } from "ai";
@@ -148,8 +148,8 @@ export const createDashboard = (context: Context) =>
   tool({
     description:
       "Create a live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, " +
-      "use edit_dashboard. Returns once the dashboard is saved, or says why it couldn't be built: then say so and why. " +
-      "The user sees the dashboard, so reply in one short sentence.",
+      "use edit_dashboard. Returns once the dashboard is saved, or says why it couldn't be built: then say so and explain why. " +
+      "When it's built, the user sees the dashboard, so reply in one short sentence.",
     inputSchema: z.object({
       title: z.string().min(1).describe('A short name for the dashboard, such as "Refunds by reason".'),
       prompt: z.string().min(1).describe(

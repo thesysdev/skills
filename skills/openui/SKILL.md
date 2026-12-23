@@ -42,7 +42,7 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
 | Build with OpenUI Dashboards: live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
 | List, open, pin, rename, share, or delete dashboards made with OpenUI Dashboards, or control who can see and edit them | [references/dashboards-manage.md](references/dashboards-manage.md) |
-| Fix a dashboard made with OpenUI Dashboards: it doesn't build, an edit fails, or a section shows an error or no data | [A build or edit](references/dashboards.md#when-a-build-or-edit-fails), or [a section's data](references/dashboards-tools.md#when-a-data-tool-fails) |
+| Fix a dashboard made with OpenUI Dashboards: it doesn't build, the dashboard model says no, an edit fails, or a section shows an error or no data | [A build or edit](references/dashboards.md#when-a-build-or-edit-fails), or [a section's data](references/dashboards-tools.md#when-a-data-tool-fails) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
 | Fix broken or blank renders, make an app reliable in production (Gateway or the Autofix API), monitor its errors, or act on a prompt copied from Reliability in the OpenUI Console ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
