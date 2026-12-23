@@ -192,17 +192,9 @@ Keep the agent's existing model and tools. If that model is a paid Gateway model
 
 The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
 
-#### When the dashboard model says no
-
-Sometimes the dashboard model answers in words instead of building, for example when no data tool has the data. The response is then "Didn't create the dashboard: <its reason>", or "No changes to the dashboard: <its reason>" for an edit, which leaves the dashboard as it was. This is a normal result, not an error.
-
-Hand it to the agent's model as it is, like any other response, so the agent can explain the reason to the user and say what would help. Don't replace it with a general "something went wrong", shorten it, or retry the same prompt. If you wrote the agent's tools or system prompt yourself, tell the agent to do this: a rule such as "always reply in one short sentence" is only for dashboards that were built.
-
-When the reason is missing data, add a data tool that returns it, then ask again.
-
-"Created…" and "Edited…" can also end with "Check its data: …". The dashboard is saved, but a data tool or script it uses failed or came back empty in its last run: see [When a data tool fails](dashboards-tools.md#when-a-data-tool-fails).
-
 #### When a build or edit fails
+
+"Didn't create the dashboard: …" and "No changes to the dashboard: …" aren't errors: the dashboard model is saying why it can't do it, often because no data tool has the data. Pass the response to the agent's model as it is, so it can explain why to the user.
 
 The "Couldn't…" message often comes without an error `type`, so go by its words, and show them to the user as they are:
 
