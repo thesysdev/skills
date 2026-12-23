@@ -1,6 +1,6 @@
 # Make generated UI reliable
 
-For a dashboard made with OpenUI Dashboards that fails to build or load its data, start with [dashboards-errors.md](dashboards-errors.md).
+For a dashboard made with OpenUI Dashboards that fails to build or load its data, see [When a build or edit fails](dashboards.md#when-a-build-or-edit-fails) and [When a data tool fails](dashboards-tools.md#when-a-data-tool-fails) instead.
 
 Use this when renders are blank, partial, or wrong, when the user wants to track errors in production, or when the user pastes a prompt copied from Reliability in the OpenUI Console. The terms below (Gateway, Autofix, the Autofix API, Reliability, Suggested fixes, the Observability SDK) are defined in [SKILL.md](../SKILL.md#openui-cloud-features). Models sometimes invent a component, pass an invalid value, leave a reference undefined, or stop mid-program. Measure first, then fix the cause, then measure again.
 

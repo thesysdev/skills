@@ -188,6 +188,22 @@ What `execute` returns:
 
 A failed build returns its "Couldn't…" message. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
 
+#### When a build or edit fails
+
+The "Couldn't…" message often comes without an error `type`, so go by its words, and show them to the user as they are:
+
+| The message says | What to do |
+| --- | --- |
+| Credits, a limit, an API key, or "There was an error from your BYOK provider" | Follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them), for the dashboard model rather than the chat's |
+| "output is incomplete or truncated", or that the output limit was reached | Usually, the dashboard didn't fit in one reply. Try once more, then create a smaller dashboard and add the other sections with edits, one at a time |
+| "openui-lang validation failed", with any other reason | The dashboard model wrote a dashboard that couldn't be repaired. Try once more, then ask for less in one dashboard, or suggest a stronger dashboard model |
+| "dashboard scripts are invalid" | A script still failed after a repair, often because a data tool failed when the model tested it. If the message names a tool, [fix that tool](dashboards-tools.md#when-a-data-tool-fails) first, then build again |
+| "terminated", or "stream ended before the build did" | The connection dropped. Try again. If it keeps happening at about the same time into the build, raise the route's time limit |
+| "Internal server error" | Try once more. On an edit, it can also mean that the model returned no changes: name the section and the exact change, and check that a data tool has the data it needs. If it still fails, give the user the time and the dashboard's id to report |
+| "Managed openui config …" | The component library is missing or in the wrong form. Build with `defineDashboard`, which sends it, never by calling the dashboard API by hand. If the app already does, upgrade `@openuidev/server` and generate the spec again |
+
+If the dashboard model answers that it has no data for the request, add a data tool that returns it, then ask again.
+
 Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: see [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance). The free model for dashboards is `google/gemini-4-neon-free`.
 
 The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
@@ -243,9 +259,11 @@ export async function POST(request: Request) {
 }
 ```
 
-Without this route, dashboards render but load no data. Keep the `console.error` line, and return `code` and `message` unchanged: they say which tool failed and why, and the renderer reads `code` to reload a dashboard that changed. To act on an error, see [dashboards-errors.md](dashboards-errors.md). Pass the same `context` here as to the agent's tools in [step 3](#3-give-the-agent-the-tools), with every field the data tools read: a missing `accountId` would leave a query without its account filter.
+Without this route, dashboards render but load no data. Keep the `console.error` line, and return `code` and `message` unchanged: they say which tool failed and why, and the renderer reads `code` to reload a dashboard that changed. When a section shows an error or no data, the dashboard itself is usually fine, so don't rebuild it: read the logged error and [fix the data tool](dashboards-tools.md#when-a-data-tool-fails). Pass the same `context` here as to the agent's tools in [step 3](#3-give-the-agent-the-tools), with every field the data tools read: a missing `accountId` would leave a query without its account filter.
 
 `timeoutMs` (default 60000) sets the total time budget for a request, tools included. Set it a little above the slowest script with caches empty, and raise the route's own limit to match. Too low, and sections fail when a source is slow; too high, and a stuck source keeps a section loading. Builds don't use this setting.
+
+"The dashboard changed since it was shown" (`ARTIFACT_VERSION_MISMATCH`) means that an edit was saved while the page was open. `LiveArtifactRenderer` reloads by itself; a page that doesn't use it has to load the dashboard again.
 
 ### 5. Add the frontend token route and provider
 
@@ -290,7 +308,7 @@ export async function POST(request: Request) {
 }
 ```
 
-Return the token object unchanged. Wrap the part of the app that shows dashboards:
+Return the token object unchanged, or the browser gets "Invalid frontend token". Wrap the part of the app that shows dashboards:
 
 ```tsx title="app/providers.tsx"
 "use client";
@@ -302,7 +320,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 }
 ```
 
-When the token route needs custom headers, such as an `Authorization` header, pass `token` as an async function that fetches the route and returns the token string.
+When the token route needs custom headers, such as an `Authorization` header, pass `token` as an async function that fetches the route and returns the token string. Fetch it on each call rather than storing it, or it fails with "Frontend token has expired" after 15 minutes.
 
 ### 6. Render the tool result
 

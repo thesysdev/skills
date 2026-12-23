@@ -41,7 +41,6 @@ Once installed, try prompts such as:
 | [`dashboards-tools.md`](skills/openui/references/dashboards-tools.md) | Tools and prompts for OpenUI Dashboards: describing data tools, SQL and other query tools, tool rounds, MCP servers, teaching the agent to write dashboard prompts, and writing its dashboard tools yourself |
 | [`dashboards-python.md`](skills/openui/references/dashboards-python.md) | OpenUI Dashboards from a Python server |
 | [`dashboards-manage.md`](skills/openui/references/dashboards-manage.md) | Managing OpenUI Dashboards: who can do what, listing, pinning, renaming, sharing, and deleting, and managing them from the server |
-| [`dashboards-errors.md`](skills/openui/references/dashboards-errors.md) | Fixing OpenUI Dashboards: failed builds and edits, and sections that show an error or no data |
 | [`theming.md`](skills/openui/references/theming.md) | `ThemeProvider`, tokens, and light/dark/system mode |
 | [`reliability.md`](skills/openui/references/reliability.md) | DevTools, Reliability (Monitor, Debug, Autofix), and fixing generation errors |
 | [`deploy.md`](skills/openui/references/deploy.md) | `npx @openuidev/cli@latest deploy` and its options |
