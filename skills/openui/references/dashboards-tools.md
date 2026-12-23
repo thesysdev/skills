@@ -48,7 +48,6 @@ The error carries the tool's own message, with the tool's name when a script cal
 | The tool timed out (`tool_timeout`) | Make the query faster or cache it, before raising the route's `timeoutMs` |
 | The tool isn't found (`tool_not_found` or `SCRIPT_NOT_FOUND`) | The tool was renamed or removed: bring the old name back, or edit the dashboard to use another. If it never existed, remove its name from `instructions` and the agent's prompts |
 | The script returned too much data, made too many tool calls, or took too long | Total the rows in the tool's own query, and take many ids in one call. Then edit the dashboard to use it |
-| `node:sqlite` can't be found | Use Node.js 22.13 or later, on the host as well, or another SQLite package |
 
 After a fix, open a dashboard made before it too: it still calls the tool the old way.
 
