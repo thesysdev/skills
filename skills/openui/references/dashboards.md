@@ -320,7 +320,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 }
 ```
 
-When the token route needs custom headers, such as an `Authorization` header, pass `token` as an async function that fetches the route and returns the token string. Fetch it on each call rather than storing it, or it fails with "Frontend token has expired" after 15 minutes.
+When the token route needs custom headers, such as an `Authorization` header, pass `token` as an async function that fetches the route and returns the token string. The provider calls that function on every request, so reuse the token until a minute before its `expires_at`, then fetch a new one. With a route URL, the provider does this by itself.
 
 ### 6. Render the tool result
 
