@@ -173,7 +173,7 @@ const result = streamText({
 
 With `stream: true`, create and edit yield two responses:
 - the first as soon as the dashboard has an id ("Started…" for a new dashboard), so the renderer shows it building;
-- the last, once the build ends: "Created…" or "Edited…" when it's saved, "Didn't create…" or "No changes to…" when the dashboard model says why it can't do it, and "Couldn't…" when it failed.
+- the last, once the build ends. It says whether the dashboard was saved and, if not, why.
 
 The model reads the last one, which also says whether the build failed. `signal` stops a build when the chat request ends.
 
@@ -186,7 +186,7 @@ What `execute` returns:
 - **create and edit:** OpenUI Cloud's response, followed by a one-line reply reminder for the model. The renderer reads the response and ignores the reminder.
 - **get:** the dashboard's `name`, `content`, and `isEditable` as JSON, read as the user. A dashboard they can't open throws `OpenUIApiError` with status 404.
 
-A failed build returns its "Couldn't…" message. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
+A build that fails returns a message that says why. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
 
 Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: see [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance). The free model for dashboards is `google/gemini-4-neon-free`.
 
@@ -194,18 +194,18 @@ The tool result must reach the browser. Check the stream format in [artifacts.md
 
 #### When a build or edit fails
 
-"Didn't create the dashboard: …" and "No changes to the dashboard: …" aren't errors: the dashboard model is saying why it can't do it, often because no data tool has the data. Pass the response to the agent's model as it is, so it can explain why to the user.
+The response says why nothing was saved. Pass it to the agent's model as it is, so it can explain why to the user. Sometimes that's the dashboard model's own answer, such as that no data tool has the data. That isn't an error, so don't retry it.
 
-The "Couldn't…" message often comes without an error `type`, so go by its words, and show them to the user as they are:
+For errors, go by what the message means, since its wording can change and it often has no error `type`:
 
-| The message says | What to do |
+| The message is about | What to do |
 | --- | --- |
-| Credits, a limit, an API key, or "There was an error from your BYOK provider" | Follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them), for the dashboard model rather than the chat's |
-| "The model didn't return a usable dashboard" | Try once more. If it fails again, the dashboard may be too large for one reply: create a smaller one, then add the other sections with edits, one at a time. Or suggest a stronger dashboard model |
-| "dashboard scripts are invalid" | A script still failed after a repair, often because a data tool failed when the model tested it. If the message names a tool, [fix that tool](dashboards-tools.md#when-a-data-tool-fails) first, then build again |
-| "terminated", or "stream ended before the build did" | The connection dropped. Try again. If it keeps happening at about the same time into the build, raise the route's time limit |
-| "Internal server error" | Try once more. If it still fails, give the user the time and the dashboard's id to report |
-| "Managed openui config …" | The component library is missing or in the wrong form. Build with `defineDashboard`, which sends it, never by calling the dashboard API by hand. If the app already does, upgrade `@openuidev/server` and generate the spec again |
+| Credits, a limit, an API key, or your model provider | Follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them), for the dashboard model rather than the chat's |
+| The model not returning a usable dashboard | Try once more. If it fails again, the dashboard may be too large for one reply: create a smaller one, then add the other sections with edits, one at a time. Or suggest a stronger dashboard model |
+| Invalid dashboard scripts | A script still failed after a repair, often because a data tool failed when the model tested it. If the message names a tool, [fix that tool](dashboards-tools.md#when-a-data-tool-fails) first, then build again |
+| The stream or connection ending early | The connection dropped. Try again. If it keeps happening at about the same time into the build, raise the route's time limit |
+| An internal server error | Try once more. If it still fails, give the user the time and the dashboard's id to report |
+| The `openui` config | The component library is missing or in the wrong form. Build with `defineDashboard`, which sends it, never by calling the dashboard API by hand. If the app already does, upgrade `@openuidev/server` and generate the spec again |
 
 #### What the agent needs to know
 
@@ -262,7 +262,7 @@ Without this route, dashboards render but load no data. Keep the `console.error`
 
 `timeoutMs` (default 60000) sets the total time budget for a request, tools included. Set it a little above the slowest script with caches empty, and raise the route's own limit to match. Too low, and sections fail when a source is slow; too high, and a stuck source keeps a section loading. Builds don't use this setting.
 
-"The dashboard changed since it was shown" (`ARTIFACT_VERSION_MISMATCH`) means that an edit was saved while the page was open. `LiveArtifactRenderer` reloads by itself; a page that doesn't use it has to load the dashboard again.
+The code `ARTIFACT_VERSION_MISMATCH` means that an edit was saved while the page was open. `LiveArtifactRenderer` reloads by itself; a page that doesn't use it has to load the dashboard again.
 
 ### 5. Add the frontend token route and provider
 
@@ -307,7 +307,7 @@ export async function POST(request: Request) {
 }
 ```
 
-Return the token object unchanged, or the browser gets "Invalid frontend token". Wrap the part of the app that shows dashboards:
+Return the token object unchanged, or OpenUI Cloud rejects the token. Wrap the part of the app that shows dashboards:
 
 ```tsx title="app/providers.tsx"
 "use client";

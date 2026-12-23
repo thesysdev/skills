@@ -141,7 +141,7 @@ Only an organization admin can add provider keys and credits or change the plan.
 
 A refused request carries an `error` with a `type` and a `message`. A streaming chat completion is refused inside the stream, as an error chunk `{"error": {"message", "type", "code"}}` where `code` is the HTTP status. A streaming Responses request gets an `error` event with the status as `code`, the same `message`, and the refusal type in `error_type` (its `type` is always `error`).
 
-- **A failed dashboard build is a sentence, often with no `type`.** Look up its message in [dashboards.md](references/dashboards.md#when-a-build-or-edit-fails).
+- **A failed dashboard build is a sentence, often with no `type`.** Look up what it's about in [dashboards.md](references/dashboards.md#when-a-build-or-edit-fails).
 - **Decide by `type`, not by status.** Every billing refusal is a `429`, whatever its cause, so the status alone sends the user to the wrong page.
 - **Show the user the `message` as it is**, in the app's error output and in what you tell them. It says which limit was hit, when it resets, and the Thesys Console page that fixes it. Add your advice after it; never replace it with your own guess. Two refusals can share a `type` (a plan limit and a spend limit are both `limit_exceeded`); the `message` tells them apart.
 - **Retrying does not help** unless the table says so.

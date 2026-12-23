@@ -38,15 +38,15 @@ Docs: https://www.openui.com/docs/dashboards and https://www.openui.com/docs/das
 
 ### When a data tool fails
 
-The error is the tool's own message, or "Error in tool `<name>`: …" when a script called it. For a saved dashboard, the interpreter route logs it ([step 4](dashboards.md#4-add-the-interpreter-route)). Builds run the tools without that route, so when a message isn't clear, log the error inside the tool's `execute` too.
+The error carries the tool's own message, with the tool's name when a script called it. For a saved dashboard, the interpreter route logs it ([step 4](dashboards.md#4-add-the-interpreter-route)). Builds run the tools without that route, so when a message isn't clear, log the error inside the tool's `execute` too.
 
 | The error | What to do |
 | --- | --- |
 | The source answers 401 or 403, or refuses the login | Its credentials expired, are wrong, or can't read this data. Ask the user to renew them, or to let the tool's read-only role read it. Never give the tool write access |
 | The source answers 500, is busy, or can't be reached | Call it from the server that failed. If it works only on the user's machine, check the deployed app's environment variables, and that the address isn't a local one |
 | The source rejects the query, such as an unknown column or too large a page | Put the source's rule in the tool's description and schema, then edit the dashboard to fix that section |
-| "Tool execution timed out" (`tool_timeout`) | Make the query faster or cache it, before raising the route's `timeoutMs` |
-| "Unknown customer tool" (`tool_not_found`), or "isn't one of this dashboard's scripts, and your server has no tool by that name" (`SCRIPT_NOT_FOUND`) | The tool was renamed or removed: bring the old name back, or edit the dashboard to use another. If it never existed, remove its name from `instructions` and the agent's prompts |
+| The tool timed out (`tool_timeout`) | Make the query faster or cache it, before raising the route's `timeoutMs` |
+| The tool isn't found (`tool_not_found` or `SCRIPT_NOT_FOUND`) | The tool was renamed or removed: bring the old name back, or edit the dashboard to use another. If it never existed, remove its name from `instructions` and the agent's prompts |
 | The script returned too much data, made too many tool calls, or took too long | Total the rows in the tool's own query, and take many ids in one call. Then edit the dashboard to use it |
 | `node:sqlite` can't be found | Use Node.js 22.13 or later, on the host as well, or another SQLite package |
 
