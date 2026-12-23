@@ -13,7 +13,7 @@ OpenUI turns model output into user interfaces. The model writes **OpenUI Lang**
 
 ## Start here
 
-To set up OpenUI from the start, for example from the starter prompt ("Install the OpenUI skill with `npx skills add thesysdev/skills`, then use it to set up OpenUI"), follow [references/quickstart.md](references/quickstart.md). It asks whether to build a new app, build a live dashboards app, or add OpenUI to an existing one, gets the API key, and checks the app with one test message.
+To set up OpenUI from the start, for example from the starter prompt ("Install the OpenUI skill with `npx skills add thesysdev/skills`, then use it to set up OpenUI"), follow [references/quickstart.md](references/quickstart.md). It asks whether to build a new app, build a live dashboards app, or move an existing one onto Gateway, gets the API key, and checks the app with one test message.
 
 A question or a bug fix never turns into setup. Answer it, and offer the quickstart only when the user asks to set something up.
 
