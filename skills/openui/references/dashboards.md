@@ -227,6 +227,8 @@ export async function POST(request: Request) {
     );
     return Response.json({ result });
   } catch (error) {
+    // The browser gets the error too, but only this line puts it in the server log.
+    if (!request.signal.aborted) console.error("[dashboards] data load failed", error);
     const known = error instanceof ToolExecutionError || error instanceof OpenUIApiError;
     return Response.json(
       {
@@ -241,7 +243,7 @@ export async function POST(request: Request) {
 }
 ```
 
-Without this route, dashboards render but load no data. Pass the same `context` here as to the agent's tools in [step 3](#3-give-the-agent-the-tools), with every field the data tools read: a missing `accountId` would leave a query without its account filter.
+Without this route, dashboards render but load no data. Keep the `console.error` line, and return `code` and `message` unchanged: they say which tool failed and why, and the renderer reads `code` to reload a dashboard that changed. To act on an error, see [dashboards-errors.md](dashboards-errors.md). Pass the same `context` here as to the agent's tools in [step 3](#3-give-the-agent-the-tools), with every field the data tools read: a missing `accountId` would leave a query without its account filter.
 
 `timeoutMs` (default 60000) sets the total time budget for a request, tools included. Set it a little above the slowest script with caches empty, and raise the route's own limit to match. Too low, and sections fail when a source is slow; too high, and a stuck source keeps a section loading. Builds don't use this setting.
 

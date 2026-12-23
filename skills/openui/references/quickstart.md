@@ -42,11 +42,14 @@ Each choice below is a question the user answers, not information to read. Ask i
 
 First look for apps the user might mean: the folder you started in, and folders under it with a `package.json`, up to two levels deep. Don't search the rest of the machine. Then ask, offering up to two of them by name and path:
 
-> Should I start a new OpenUI app, or add OpenUI to an app you already have?
+> Should I start a new OpenUI app, a live dashboards app, or add OpenUI to an app you already have?
 >
 > - **A. New app** (recommended when no app was found): scaffold a fresh Next.js app with the OpenUI CLI.
-> - **B. Existing: `<app name>`** (`<path>`): integrate into it, keeping its framework, chat UI and auth.
-> - **C. Something else:** type a folder path.
+> - **B. Live dashboards app, with OpenUI Dashboards:** a new app whose agent creates and edits dashboards that load fresh data each time they open.
+> - **C. Existing: `<app name>`** (`<path>`): integrate into it, keeping its framework, chat UI and auth.
+> - **D. Something else:** type a folder path.
+
+For B, skip step 2 and scaffold as [dashboards.md](dashboards.md#start-a-new-app) says. Then get the API key (step 4) before connecting the user's data. If the user already asked for dashboards, ask only whether to start a new app or add them to an existing one; for an existing one, follow [dashboards.md](dashboards.md#add-dashboards-to-an-existing-app).
 
 ### 2. What to build (new app) or one confirm (existing app)
 
@@ -56,10 +59,9 @@ First look for apps the user might mean: the folder you started in, and folders 
 >
 > - **A. General chat assistant:** replies come back as cards, tables, charts and forms instead of plain text.
 > - **B. Data or analytics agent:** ask questions and get charts, stat tiles and tables back.
-> - **C. Live dashboard builder, with OpenUI Dashboards:** an agent that creates and edits dashboards that load fresh data each time they open. Follow [dashboards.md](dashboards.md).
-> - **D. Domain-specific agent:** something focused, such as a travel planner, shopping helper or support bot.
+> - **C. Domain-specific agent:** something focused, such as a travel planner, shopping helper or support bot.
 
-For D, ask the domain in its own turn: travel planner, shopping helper, recipe and meal planner, support bot, or something else they type. The answer sets the agent's instructions, tools and starters.
+For C, ask the domain in its own turn: travel planner, shopping helper, recipe and meal planner, support bot, or something else they type. The answer sets the agent's instructions, tools and starters.
 
 **Existing app.** Read it first ([existing-app.md](existing-app.md#1-inventory-the-app)), and run its tests if it has them. Then give a two-line summary and ask one question. Don't ask about the domain or the model: the app already has both. For example, for a music shop:
 
@@ -151,8 +153,8 @@ Setup is done here. Don't offer to deploy the app: follow [deploy.md](deploy.md)
 ```text
 User:   Install the OpenUI skill with `npx skills add thesysdev/skills`, then use it to set up OpenUI.
 Claude: [installs the skill, finds no app in the folder]
-        Should I start a new OpenUI app, or add OpenUI to an app you already have?  → A. New app
-Claude: What do you want to build with generative UI?                                → D. Domain-specific agent
+        Should I start a new OpenUI app, a live dashboards app, or add OpenUI to an app you already have?  → A. New app
+Claude: What do you want to build with generative UI?                                → C. Domain-specific agent
 Claude: Which domain should the agent focus on?                                      → Workout planner
 Claude: [runs create --name workout-planner]
         Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A. Use CLI command

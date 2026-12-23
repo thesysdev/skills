@@ -44,5 +44,5 @@ page = openui.artifacts.list(**user, kind="dashboard")
 - `OpenUIClient` is for sync code. In FastAPI, declare its routes with `def` rather than `async def`, so a build doesn't block every other request. `AsyncOpenUIClient` has the same calls, awaited, and MCP servers need it.
 - The client waits up to 10 minutes for a build. If you pass your own `http_client`, give it a timeout of several minutes, because httpx's default of 5 seconds cuts every build off.
 - `execute` gets no `signal`, so give each data source its own timeout, under 60 seconds. Return plain JSON data: convert `Decimal` to a number and dates to ISO strings.
-- Errors are `OpenUIApiError` and `ToolExecutionError`, with `code`, `message`, and `status`. Return them from the interpreter route in the same shape as in [step 4](dashboards.md#4-add-the-interpreter-route).
+- Errors are `OpenUIApiError` and `ToolExecutionError`, with `code`, `message`, and `status`. Log them in the interpreter route, and return them in the same shape as in [step 4](dashboards.md#4-add-the-interpreter-route). To act on one, see [dashboards-errors.md](dashboards-errors.md).
 - Full reference: https://www.openui.com/docs/api-reference/server-python.

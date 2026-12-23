@@ -27,10 +27,11 @@ Docs: https://www.openui.com/docs/dashboards and https://www.openui.com/docs/das
 - Return numbers as numbers. Many database drivers return `count(*)` and `sum(...)` as strings, which break charts and scripts.
 - Return JSON data, never text or Markdown, which can't fill a chart and makes scripts fail. Return dates the same way every time, such as ISO strings.
 - Return only what the dashboard shows: results go to the browser as is. Aggregate in the query instead of returning raw rows, and take many ids in one call instead of one call per item, because result size and calls per script are both limited. When you cap the rows, say so in the result, with a field such as `truncated`.
-- Fail with a short message the model can act on, such as "SQL error: column totl does not exist", so it can fix the query, and a stable `code`. Keep the details in the server logs.
+- Return an empty list when there are no results, and throw only when the call failed. A normal answer that's thrown shows as an error in the dashboard.
+- Fail with a short message the model can act on, such as "SQL error: column totl does not exist", so it can fix the query, and a stable `code`. Keep the details in the server logs. When a tool fails, see [dashboards-errors.md](dashboards-errors.md).
 
 **Run safely:**
-- Tools are called during the build with the creator's `context`, without asking the user, and their results go to the model provider: keep them read-only, and return small results or accept a limit parameter.
+- Tools are called during the build with the creator's `context`, without asking the user, and their results go to the model provider: keep them read-only, and return small results or accept a limit parameter. `execute` has to work during builds as well as when a dashboard opens, so don't leave a placeholder there.
 - Scope data with `context`, which `execute` receives unchanged from the interpreter route. Only `userId` and `groupIds` go to OpenUI Cloud; other fields, such as `accountId`, stay on the app's server. Never take the user or account from `args`: the browser can call any data tool with any arguments.
 - Honor `signal`: queries run on every view, and scripts can call any listed tool.
 - Give each data source its own timeout, under 60 seconds and shorter than the interpreter route's `timeoutMs` ([step 4](dashboards.md#4-add-the-interpreter-route)). During a build, a slower call is cut off. When a saved dashboard opens, your own timeout lets it show a useful message, such as "The analytics service is busy, try again", instead of loading until the whole request fails.

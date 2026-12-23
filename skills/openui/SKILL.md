@@ -13,7 +13,7 @@ OpenUI turns model output into user interfaces. The model writes **OpenUI Lang**
 
 ## Start here
 
-To set up OpenUI from the start, for example from the starter prompt ("Install the OpenUI skill with `npx skills add thesysdev/skills`, then use it to set up OpenUI"), follow [references/quickstart.md](references/quickstart.md). It asks whether to build a new app or move an existing one onto Gateway, gets the API key, and checks the app with one test message.
+To set up OpenUI from the start, for example from the starter prompt ("Install the OpenUI skill with `npx skills add thesysdev/skills`, then use it to set up OpenUI"), follow [references/quickstart.md](references/quickstart.md). It asks whether to build a new app, build a live dashboards app, or add OpenUI to an existing one, gets the API key, and checks the app with one test message.
 
 A question or a bug fix never turns into setup. Answer it, and offer the quickstart only when the user asks to set something up.
 
@@ -42,6 +42,7 @@ A question or a bug fix never turns into setup. Answer it, and offer the quickst
 | Show tool output as artifacts in Agent Interface | [references/artifacts.md](references/artifacts.md) |
 | Build with OpenUI Dashboards: live dashboards that an agent creates and edits, and that load fresh data every time they open | [references/dashboards.md](references/dashboards.md) |
 | List, open, pin, rename, share, or delete dashboards made with OpenUI Dashboards, or control who can see and edit them | [references/dashboards-manage.md](references/dashboards-manage.md) |
+| Fix a dashboard made with OpenUI Dashboards: it doesn't build, an edit fails, or a section shows an error or no data | [references/dashboards-errors.md](references/dashboards-errors.md) |
 | Change colors, fonts, or light/dark mode | [references/theming.md](references/theming.md) |
 | Fix broken or blank renders, make an app reliable in production (Gateway or the Autofix API), monitor its errors, or act on a prompt copied from Reliability in the OpenUI Console ("…from OpenUI Reliability", "…which calls the Thesys API") | [references/reliability.md](references/reliability.md) |
 | Ship the app to a URL | [references/deploy.md](references/deploy.md) |
@@ -140,6 +141,7 @@ Only an organization admin can add provider keys and credits or change the plan.
 
 A refused request carries an `error` with a `type` and a `message`. A streaming chat completion is refused inside the stream, as an error chunk `{"error": {"message", "type", "code"}}` where `code` is the HTTP status. A streaming Responses request gets an `error` event with the status as `code`, the same `message`, and the refusal type in `error_type` (its `type` is always `error`).
 
+- **A failed dashboard build is a sentence, often with no `type`.** Look up its message in [dashboards-errors.md](references/dashboards-errors.md).
 - **Decide by `type`, not by status.** Every billing refusal is a `429`, whatever its cause, so the status alone sends the user to the wrong page.
 - **Show the user the `message` as it is**, in the app's error output and in what you tell them. It says which limit was hit, when it resets, and the Thesys Console page that fixes it. Add your advice after it; never replace it with your own guess. Two refusals can share a `type` (a plan limit and a spend limit are both `limit_exceeded`); the `message` tells them apart.
 - **Retrying does not help** unless the table says so.
@@ -151,7 +153,7 @@ A refused request carries an `error` with a `type` and a `message`. A streaming 
 | `insufficient_balance`, `org_blocked` | No credits present, or only free models allowed | [Add credits](https://console.thesys.dev/credits/add?from=agent), where the user can also turn on autopay. Suggest [BYOK](https://console.thesys.dev/byok/add?from=agent) only when a model was refused: inbuilt tools and Autofix API calls always use credits |
 | `org_inactive`, `enrollment_incomplete` | Billing is paused or not set up | [Credits](https://console.thesys.dev/credits) |
 | `invalid_api_key`, `authentication_error`, `permission_error` on the API key (`401` or `403`) | The key is missing, wrong, revoked, or unknown. A key the user just rotated can get either status | With the user's OK, run `npx @openuidev/cli@latest generate-api-key` so they can sign in and get a new key ([details](references/quickstart.md#4-api-key-before-any-build-or-integration-code)), or have them [create one](https://console.thesys.dev/keys/create?from=agent). A client key (`pk-th-…`) is for the browser; server code needs a secret key (`sk-th-…`) |
-| starts with `byok_` | It came from the user's own provider account, not from Gateway | `byok_key_rejected`: replace the key. Delete the old one at [BYOK](https://console.thesys.dev/byok), then [add the new one](https://console.thesys.dev/byok/add?from=agent). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: back off and retry. Gateway never falls back from a failing key to credits: to use credits instead, the user deletes the key first |
+| starts with `byok_` | It came from the user's own provider account, not from Gateway | `byok_key_rejected`: replace the key. Delete the old one at [BYOK](https://console.thesys.dev/byok), then [add the new one](https://console.thesys.dev/byok/add?from=agent). `byok_no_credit`, `byok_access_denied`: fix it with the provider (its billing, or for Google the Cloud project's Vertex AI API, billing and IAM). `byok_rate_limited`, `byok_provider_unavailable`: back off and retry. `byok_request_rejected`: the provider refused the request itself, so the key is fine: fix what the `message` names, such as a setting the model doesn't support. Gateway never falls back from a failing key to credits: to use credits instead, the user deletes the key first |
 | `internal_server_error`, `api_error`, any `5xx` | A Gateway-side failure | Retry once. If it persists, give the user the request id to report; no Console page fixes it |
 
 Older organizations may see `ERR_QUOTA_EXCEEDED` (plan limit: [Plans](https://console.thesys.dev/plans)), `ERR_BILLING_THRESHOLD_EXCEEDED` (spend limit or prepaid credits: [Credits](https://console.thesys.dev/credits)), or `ERR_FREE_MODEL_LIMIT` (free-model allowance). Invoices and payment methods are on [Plans & Billing](https://console.thesys.dev/plans-and-billing). Only organization admins can open Credits, Limits, and Plans & Billing; ask the user to involve an admin if they cannot.
