@@ -10,7 +10,7 @@ npx skills add thesysdev/skills
 
 Once installed, try prompts such as:
 
-- "Set up OpenUI." The skill asks whether to build a new app, build a live dashboards app, or move your existing one onto OpenUI Gateway.
+- "Set up OpenUI." The skill asks whether to build a new app or move your existing one onto OpenUI Gateway.
 - "Build a generative UI agent that answers questions about our sales data."
 - "Start a new OpenUI app with the shadcn design system."
 - "Add generative UI to my assistant-ui chat."

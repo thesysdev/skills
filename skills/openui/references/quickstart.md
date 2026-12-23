@@ -42,14 +42,11 @@ Each choice below is a question the user answers, not information to read. Ask i
 
 First look for apps the user might mean: the folder you started in, and folders under it with a `package.json`, up to two levels deep. Don't search the rest of the machine. Then ask, offering up to two of them by name and path:
 
-> Should I start a new OpenUI app, a live dashboards app, or add OpenUI to an app you already have?
+> Should I start a new OpenUI app, or add OpenUI to an app you already have?
 >
 > - **A. New app** (recommended when no app was found): scaffold a fresh Next.js app with the OpenUI CLI.
-> - **B. Live dashboards app, with OpenUI Dashboards:** a new app whose agent creates and edits dashboards that load fresh data each time they open.
-> - **C. Existing: `<app name>`** (`<path>`): integrate into it, keeping its framework, chat UI and auth.
-> - **D. Something else:** type a folder path.
-
-For B, skip step 2 and scaffold as [dashboards.md](dashboards.md#start-a-new-app) says. Then get the API key (step 4) before connecting the user's data. If the user already asked for dashboards, ask only whether to start a new app or add them to an existing one; for an existing one, follow [dashboards.md](dashboards.md#add-dashboards-to-an-existing-app).
+> - **B. Existing: `<app name>`** (`<path>`): integrate into it, keeping its framework, chat UI and auth.
+> - **C. Something else:** type a folder path.
 
 ### 2. What to build (new app) or one confirm (existing app)
 
@@ -59,9 +56,10 @@ For B, skip step 2 and scaffold as [dashboards.md](dashboards.md#start-a-new-app
 >
 > - **A. General chat assistant:** replies come back as cards, tables, charts and forms instead of plain text.
 > - **B. Data or analytics agent:** ask questions and get charts, stat tiles and tables back.
-> - **C. Domain-specific agent:** something focused, such as a travel planner, shopping helper or support bot.
+> - **C. Live dashboard builder, with OpenUI Dashboards:** an agent that creates and edits dashboards that load fresh data each time they open. Follow [dashboards.md](dashboards.md).
+> - **D. Domain-specific agent:** something focused, such as a travel planner, shopping helper or support bot.
 
-For C, ask the domain in its own turn: travel planner, shopping helper, recipe and meal planner, support bot, or something else they type. The answer sets the agent's instructions, tools and starters.
+For D, ask the domain in its own turn: travel planner, shopping helper, recipe and meal planner, support bot, or something else they type. The answer sets the agent's instructions, tools and starters.
 
 **Existing app.** Read it first ([existing-app.md](existing-app.md#1-inventory-the-app)), and run its tests if it has them. Then give a two-line summary and ask one question. Don't ask about the domain or the model: the app already has both. For example, for a music shop:
 
@@ -70,7 +68,10 @@ For C, ask the domain in its own turn: travel planner, shopping helper, recipe a
 > OpenUI drops in as a replacement: the same shopping assistant, with its replies rendered as live UI through OpenUI Gateway. Go ahead?
 >
 > - **A. Yes, same assistant with generative UI** (recommended): same tools, cart and checkout. I'll back up the files first, and it starts on a free model for the first test.
-> - **B. Change what it does first:** tell me what to add or change before I integrate.
+> - **B. Add live dashboards, with OpenUI Dashboards:** the assistant also creates and edits dashboards from the shop's data, which load fresh data each time they open. The rest of the app stays as it is.
+> - **C. Change what it does first:** tell me what to add or change before I integrate.
+
+For B, get the API key (step 4), back up the files, then follow [dashboards.md](dashboards.md#add-dashboards-to-an-existing-app) instead of step 5. The chat keeps its own model and provider. Offer B only when the app has data worth showing in a dashboard. If the user already asked for dashboards, don't ask this question: give the summary, say what you'll add, and go on.
 
 ### 3. Scaffold (new app only)
 
@@ -126,7 +127,7 @@ Say in one short list what you built or changed, and what stayed the same.
 
 For A, set `google/gemini-4-hydrogen-free` and say that you did. For B, ask whether they want to add credits or bring their own key, and follow [models-and-credits.md](models-and-credits.md#a-credits) for the one they pick. Wait until it's in place before you test.
 
-Start the app, open it in a preview pane if there is one, and send one message that uses the app's main tool. It works when the reply streams in, builds up the UI live and finishes with no console errors. Tell the user what you sent and what came back.
+Start the app, open it in a preview pane if there is one, and send one message that uses the app's main tool. If you added dashboards, ask for one dashboard, and check that it shows data. It works when the reply streams in, builds up the UI live and finishes with no console errors. Tell the user what you sent and what came back.
 
 Offer the fuller checks in [new-app.md](new-app.md#6-run-and-verify) or [existing-app.md](existing-app.md#6-verify), but don't run them unasked. If the user's own dev server is still running the old code, say so and ask them to restart it.
 
@@ -153,8 +154,8 @@ Setup is done here. Don't offer to deploy the app: follow [deploy.md](deploy.md)
 ```text
 User:   Install the OpenUI skill with `npx skills add thesysdev/skills`, then use it to set up OpenUI.
 Claude: [installs the skill, finds no app in the folder]
-        Should I start a new OpenUI app, a live dashboards app, or add OpenUI to an app you already have?  → A. New app
-Claude: What do you want to build with generative UI?                                → C. Domain-specific agent
+        Should I start a new OpenUI app, or add OpenUI to an app you already have?  → A. New app
+Claude: What do you want to build with generative UI?                                → D. Domain-specific agent
 Claude: Which domain should the agent focus on?                                      → Workout planner
 Claude: [runs create --name workout-planner]
         Before I build the workout parts, it needs a Thesys API key. How do you want to create it?  → A. Use CLI command
