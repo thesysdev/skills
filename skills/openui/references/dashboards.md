@@ -76,7 +76,7 @@ export const dashboards = openui.defineDashboard({
 
 - `library` takes the component library's JSON spec. Supply data tools through `tools`, `mcp`, or both.
 - `model` takes a [model id](https://www.openui.com/docs/gateway/models) in the form `provider/model`. Use `google/gemini-4-neon-free` unless the user chooses another dashboard model.
-- Use `instructions` for guidance that applies to every build and edit. Describe the business, who reads the dashboards, how to calculate key metrics, and which units, currency, and calendar to use. Include any quirks in the data and the [refresh instruction](#refresh-and-filters). Check the app's UI text, enums, and schema first. Ask the user about missing definitions. Keep details specific to a user or request in the prompt.
+- Use `instructions` for guidance that applies to every build and edit. Describe the business, who reads the dashboards, how to calculate key metrics, and which units, currency, and calendar to use. Include any quirks in the data. Check the app's UI text, enums, and schema first. Ask the user about missing definitions. Keep details specific to a user or request in the prompt.
 - `promptOptions` lets you change the default style. Use `preamble` for the opening line, `examples` for OpenUI Lang strings, and `additionalRules` for rules such as "Start every dashboard with a row of KPI cards". To reuse the library's options, pass `examples` and `additionalRules` by name. The API rejects the full library options object.
 - `maxToolRounds` and `toolChoice` control how the dashboard model explores the data. Keep the defaults for most apps. See [Tool rounds](dashboards-tools.md#tool-rounds) before changing either.
 - `reasoningEffort` accepts `"minimal"`, `"low"`, `"medium"`, or `"high"` on models that support it. Use `"low"` unless the user chooses another value.
@@ -221,7 +221,6 @@ The descriptions in `dashboards.tools()` tell the chat model when to create or e
 - Create a dashboard only when the user asks for a new one. For a follow-up like "add a filter to it", edit the dashboard the agent most recently created or changed.
 - Describe what to show, who it's for, and which data to use. Include names, ids, and preferences from the conversation. Keep shared business definitions in `instructions`.
 - Leave the layout, sections, charts, queries, and filters to the dashboard model unless the user specifies them. Remove any instruction in the agent's system prompt that requires a list of sections or charts. That list can limit what the dashboard model includes.
-- Pass along any [refresh interval](#refresh-and-filters) the user requests, such as "refresh every 10 seconds". Use the interval in `instructions` for other queries.
 - After a successful build or edit, reply in one short sentence. If the request fails, tell the user what failed and why.
 
 By default, the agent can refer only to dashboard ids in the current chat. To find dashboards from earlier chats, give it a tool that calls `openui.artifacts.list` with `userId` and `groupIds` from the session. Omitting `userId` lists dashboards across the org.
@@ -385,15 +384,7 @@ OpenUI Cloud saves a dashboard as soon as the build starts. If the first build f
 
 ## Refresh and filters
 
-**Configure automatic refresh for every dashboard.** To keep data current while a dashboard is open, include this rule in `instructions` for every build and edit.
-
-```text
-Set the fourth argument of every Query to the refresh interval in seconds. Use 30 or 60 seconds unless the user requests a different interval.
-```
-
-For example, `Query("get_orders_by_day", {}, {days: []}, 60)` reloads the orders every minute. Changes to `instructions` apply to a saved dashboard the next time it's edited.
-
-Users can also select Refresh in the dashboard bar (`@openuidev/react-ui` 0.20.8 or later). The dashboard keeps the current filters and displays the previous values while new data loads.
+Users can select **Refresh** in the dashboard bar (`@openuidev/react-ui` 0.20.8 or later). The dashboard keeps the current filters and displays the previous values while new data loads.
 
 The dashboard model chooses filters based on the data. If the user requests a specific filter, include it in the `create_dashboard` or `edit_dashboard` prompt, for example "add a status filter". Refreshing the data or changing a filter runs the queries without another model call.
 
@@ -404,7 +395,6 @@ The dashboard model chooses filters based on the data. If the user requests a sp
 - **Include `userId` in every dashboard context.** `create`, `edit`, `get`, and the interpreter reject a context without it. OpenUI Cloud returns 400 `needs_user` for dashboard requests with only the API key.
 - **Preserve the tool result.** Return the `create` or `edit` response unchanged and pass it to `LiveArtifactRenderer`. Don't parse or reconstruct it.
 - **Make one edit at a time.** During a build or edit, another `edit` throws `OpenUIApiError` with status 409. The AI SDK, LangChain, and Mastra pass the message to the chat model. With the OpenAI SDK, catch the error yourself. Ask the user to try again later. An interrupted build or edit releases the lock within 5 minutes. If the first build failed, create a new dashboard.
-- **Set a refresh interval on every query.** Include the [refresh instruction](#refresh-and-filters) in `instructions`.
 - **Use the same library and version on both sides.** Generate the spec for `defineDashboard` from the library the renderer uses. Regenerate it when the library changes.
 - **Keep `THESYS_API_KEY` on the server.** The [user creates the key](../SKILL.md#never-handle-api-keys). The browser uses only the frontend token.
 - **Don't retry key or credit errors automatically.** Show the error's `message` and follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them). Wait until the key or billing issue is resolved or the free allowance resets.
@@ -414,7 +404,7 @@ The dashboard model chooses filters based on the data. If the user requests a sp
 
 1. Generate the spec and build the app.
 2. Ask the agent to create a dashboard. Check the prompt passed to `create_dashboard`. It should specify sections, charts, or filters only if the user requested them. The card should appear immediately, show build progress, and load the dashboard before the chat route times out.
-3. Check that the dashboard shows data, the interpreter route returns `{ result }`, and the server log shows no errors. In the `content` returned by `get_dashboard`, check that every `Query(...)` has a refresh interval in seconds as its fourth argument.
+3. Check that the dashboard shows data, the interpreter route returns `{ result }`, and the server log shows no errors.
 4. Ask the agent to "add a table of the largest orders". Check that `edit_dashboard` uses the same id and the open dashboard updates.
 5. Reload the chat. Check that the dashboard reappears in the message and in `useArtifactList`.
 6. Open the dashboard as a second user. They should need a direct or group share to view it. With view access only, renaming, editing, and deleting should return 403. Removing their only share should hide the dashboard on their next request and remove their pin.
