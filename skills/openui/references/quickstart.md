@@ -56,8 +56,10 @@ First look for apps the user might mean: the folder you started in, and folders 
 >
 > - **A. General chat assistant:** replies come back as cards, tables, charts and forms instead of plain text.
 > - **B. Data or analytics agent:** ask questions and get charts, stat tiles and tables back.
-> - **C. Live dashboard builder, with OpenUI Dashboards:** an agent that creates and edits dashboards that load fresh data each time they open. Follow [dashboards.md](dashboards.md).
+> - **C. Live dashboard builder.** Create and edit dashboards in chat with OpenUI Dashboards. Each dashboard loads fresh data when you open it.
 > - **D. Domain-specific agent:** something focused, such as a travel planner, shopping helper or support bot.
+
+For C, follow [Start a new app](dashboards.md#start-a-new-app).
 
 For D, ask the domain in its own turn: travel planner, shopping helper, recipe and meal planner, support bot, or something else they type. The answer sets the agent's instructions, tools and starters.
 
@@ -65,13 +67,15 @@ For D, ask the domain in its own turn: travel planner, shopping helper, recipe a
 
 > This is a music shop. Its shopping assistant uses the OpenAI SDK with a tool loop on `gpt-6.2-sol`, plus a SQLite cart and checkout. All 17 tests pass.
 >
-> OpenUI drops in as a replacement: the same shopping assistant, with its replies rendered as live UI through OpenUI Gateway. Go ahead?
+> What would you like to add to the shopping assistant?
 >
-> - **A. Yes, same assistant with generative UI** (recommended): same tools, cart and checkout. I'll back up the files first, and it starts on a free model for the first test.
-> - **B. Add live dashboards, with OpenUI Dashboards:** the assistant also creates and edits dashboards from the shop's data, which load fresh data each time they open. The rest of the app stays as it is.
-> - **C. Change what it does first:** tell me what to add or change before I integrate.
+> - **A. Render replies as live UI through OpenUI Gateway** (recommended). I'll back up the files first and keep the same tools, cart, and checkout. The first test uses a free model.
+> - **B. Add live dashboards.** The assistant uses OpenUI Dashboards to create and edit dashboards from the shop's data. Each dashboard loads fresh data when you open it. The chat keeps its current model and provider.
+> - **C. Change the assistant first.** Tell me what to add or change before I integrate OpenUI.
 
-For B, get the API key (step 4), back up the files, then follow [dashboards.md](dashboards.md#add-dashboards-to-an-existing-app) instead of step 5. The chat keeps its own model and provider. Offer B only when the app has data worth showing in a dashboard. If the user already asked for dashboards, don't ask this question: give the summary, say what you'll add, and go on.
+Offer B only when the app has data to show in a dashboard. If the user already asked for dashboards, skip the question. Summarize the app, explain what you'll add, and follow B.
+
+For B, get the API key in step 4 and back up the files. Follow [Add dashboards to an existing app](dashboards.md#add-dashboards-to-an-existing-app) in place of step 5. Keep the chat's model and provider.
 
 ### 3. Scaffold (new app only)
 
@@ -127,7 +131,7 @@ Say in one short list what you built or changed, and what stayed the same.
 
 For A, set `google/gemini-4-hydrogen-free` and say that you did. For B, ask whether they want to add credits or bring their own key, and follow [models-and-credits.md](models-and-credits.md#a-credits) for the one they pick. Wait until it's in place before you test.
 
-Start the app, open it in a preview pane if there is one, and send one message that uses the app's main tool. If you added dashboards, ask for one dashboard, and check that it shows data. It works when the reply streams in, builds up the UI live and finishes with no console errors. Tell the user what you sent and what came back.
+Start the app and open it in a preview pane if available. Send one message that uses the app's main tool. For dashboards, ask the assistant to create one and check that it shows data. Verify that the reply streams, the UI renders as it arrives, and the console shows no errors. Tell the user what you sent and what came back.
 
 Offer the fuller checks in [new-app.md](new-app.md#6-run-and-verify) or [existing-app.md](existing-app.md#6-verify), but don't run them unasked. If the user's own dev server is still running the old code, say so and ask them to restart it.
 

@@ -1,10 +1,10 @@
 # Use OpenUI Dashboards from a Python server
 
-Use this with [dashboards.md](dashboards.md) when the app's server is in Python.
+Use this with [dashboards.md](dashboards.md) when the app has a Python server. Keep React in the browser. Run the OpenUI CLI with Node.js to generate the library spec. Set `--out` to a path you deploy with the Python server.
 
-`openui-server` on PyPI is `@openuidev/server` in Python, so use it for everything it covers. If it's missing something that these pages use from the TypeScript SDK, implement a matching version in Python. It needs Python 3.11 or later, and OpenUI Dashboards needs `openui-server` 0.9.4 or later. The browser side stays React, and generating the library spec still needs Node: point `--out` at a path the Python server ships with.
+Use Python 3.11 or later with `openui-server` 0.9.4 or later from PyPI. Use this SDK for all supported calls. If a call is available only in `@openuidev/server`, implement it in Python with the same inputs, results, and errors.
 
-The steps in [dashboards.md](dashboards.md) are the same, with Python names:
+Call `openui.define_dashboard` once. Create the tools and frontend token in their respective request handlers using the signed-in user's session.
 
 ```python title="app/openui.py"
 import json
@@ -40,9 +40,10 @@ token = openui.create_frontend_token(**user)  # the frontend token route
 page = openui.artifacts.list(**user, kind="dashboard")
 ```
 
-- Build the context, the token, and the tools inside each request, from the session, as in the TypeScript steps.
-- `OpenUIClient` is for sync code. In FastAPI, declare its routes with `def` rather than `async def`, so a build doesn't block every other request. `AsyncOpenUIClient` has the same calls, awaited, and MCP servers need it.
-- The client waits up to 10 minutes for a build. If you pass your own `http_client`, give it a timeout of several minutes, because httpx's default of 5 seconds cuts every build off.
-- `execute` gets no `signal`, so give each data source its own timeout, under 60 seconds. Return plain JSON data: convert `Decimal` to a number and dates to ISO strings.
-- Errors are `OpenUIApiError` and `ToolExecutionError`, with `code`, `message`, and `status`. Log them in the interpreter route, and return them in the same shape as in [step 4](dashboards.md#4-add-the-interpreter-route). To fix one, see [When a data tool fails](dashboards-tools.md#when-a-data-tool-fails).
-- Full reference: https://www.openui.com/docs/api-reference/server-python.
+- **User and group ids.** Use the same `user_id` and `group_ids` for the agent's tools, the interpreter, the frontend token, and the dashboard list. Include any other fields the data tools read, such as `account_id`, in `context`.
+- **Sync and async routes.** Use `OpenUIClient` in synchronous code. In FastAPI, declare these routes with `def` so a build won't block other requests. In `async def` routes, use `AsyncOpenUIClient` and await its calls. MCP servers require the async client.
+- **Build timeout.** The client waits up to 10 minutes for a build. If you supply an `http_client`, set its timeout to several minutes. The `httpx` default of 5 seconds can interrupt a build.
+- **Data tools.** Python's `execute` doesn't receive a `signal`. Set a timeout under 60 seconds for each data source. Return JSON values, converting `Decimal` to a number and dates to ISO strings.
+- **Interpreter errors.** `OpenUIApiError` and `ToolExecutionError` expose `code`, `message`, and `status`. Log the error on the server and use the response format in [step 4](dashboards.md#4-add-the-interpreter-route). For common causes and fixes, see [When a data tool fails](dashboards-tools.md#when-a-data-tool-fails).
+
+See the [Python SDK reference](https://www.openui.com/docs/api-reference/server-python).
