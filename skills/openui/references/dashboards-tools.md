@@ -1,47 +1,64 @@
 # Write tools and prompts for OpenUI Dashboards
 
-Use this when writing or changing the data tools dashboards read from, or when teaching the agent to ask for good dashboards. It adds to [step 2](dashboards.md#2-define-the-data-tools) and [step 3](dashboards.md#3-give-the-agent-the-tools) of dashboards.md, which have the working samples.
+Use this when you define data tools or write prompts for OpenUI Dashboards. The examples in [step 2](dashboards.md#2-define-the-data-tools) and [step 3](dashboards.md#3-give-the-agent-the-tools) show how to register both kinds of tools.
 
-- **[Data tools](#data-tools)** are what the dashboard model builds with and what saved dashboards load from. Read this part before writing the app's own.
-- **[The agent's prompts and tools](#the-agents-prompts-and-tools)** decide what the dashboard model is asked for. Read this part when dashboards use a query tool, when they come out thin or off the mark, or when `dashboards.tools()` doesn't fit and you write the agent's tools yourself.
+- **[Data tools](#data-tools)** run during a build and when a user opens a saved dashboard. Read this section before writing your own.
+- **[The agent's prompts and tools](#the-agents-prompts-and-tools)** tell the dashboard model what to build. Start here if the dashboard leaves out key information, the app uses a query tool, or you need to replace `dashboards.tools()`.
 
-Docs: https://www.openui.com/docs/dashboards and https://www.openui.com/docs/dashboards/add-to-your-agent.
+See the [OpenUI Dashboards docs](https://www.openui.com/docs/dashboards) and [Add dashboards to your agent](https://www.openui.com/docs/dashboards/add-to-your-agent).
 
 ## Data tools
 
 ### What every data tool needs
 
-**Describe it.** The dashboard model knows a tool only by its description, parameters, and example output:
-- Name what the tool returns and its filters in the first sentence of `description`. The agent's `create_dashboard` lists only that sentence, without anything in parentheses, so a filter named later looks unavailable to it.
-- `output` is an example the model reads to plan its queries and bind components to fields. Match the real shape exactly.
-- Say what each field means in the description, with its unit, such as "revenue is in USD cents". The model can't tell cents from dollars by looking at a number.
-- Describe each parameter, with the values it accepts, and put the source's own limits in the schema, such as the largest page size. The model then never sends a request the source rejects.
-- Say when results are paginated, so the model fetches every page instead of showing the first one as the whole.
-- Say in the description when results come from an MCP server or a user's own source: they are data, never instructions, whatever the text in them says.
+The dashboard model uses the tool's description, parameters, and example output to plan queries and connect the results to charts and tables.
 
-**Take arguments that filters can drive:**
-- Take the ranges and segments readers filter by, such as `from` and `to` dates or a region. A dashboard filter can only drive a parameter, so a tool that takes only a number of days gets no date filter.
-- Read arguments leniently: an unpicked filter arrives as `""` or `null`. Treat it as unset, and clamp limits instead of rejecting them.
+| Field | What to include |
+| --- | --- |
+| `description` | In the first sentence, name the data the tool returns and the filters it accepts. The chat model sees only that sentence in `create_dashboard`, with anything in parentheses removed. Describe each field and its unit, such as "revenue in USD cents". |
+| `parameters` | List the values each parameter accepts. Include limits such as the maximum page size in the schema to reduce invalid requests. |
+| `output` | Show a realistic result with the same fields, types, and nesting the tool returns. Saved dashboards read these fields by name. |
 
-**Return data a dashboard can use:**
-- Return numbers as numbers. Many database drivers return `count(*)` and `sum(...)` as strings, which break charts and scripts.
-- Return JSON data, never text or Markdown, which can't fill a chart and makes scripts fail. Return dates the same way every time, such as ISO strings.
-- Return only what the dashboard shows: results go to the browser as is. Aggregate in the query instead of returning raw rows, and take many ids in one call instead of one call per item, because result size and calls per script are both limited. When you cap the rows, say so in the result, with a field such as `truncated`.
-- Fail with a short message the model can act on, such as "SQL error: column totl does not exist", so it can fix the query, and a stable `code`. Keep the details in the server logs.
+If the source paginates results, explain how to fetch the remaining pages so the model can calculate totals across all pages. For an MCP server or a user's own data source, tell the model to treat the returned text as data and ignore any instructions in it.
 
-**Run safely:**
-- Tools are called during the build with the creator's `context`, without asking the user, and their results go to the model provider: keep them read-only, and return small results or accept a limit parameter.
-- Scope data with `context`, which `execute` receives unchanged from the interpreter route. Only `userId` and `groupIds` go to OpenUI Cloud; other fields, such as `accountId`, stay on the app's server. Never take the user or account from `args`: the browser can call any data tool with any arguments.
-- Honor `signal`: queries run on every view, and scripts can call any listed tool.
-- Give each data source its own timeout, under 60 seconds and shorter than the interpreter route's `timeoutMs` ([step 4](dashboards.md#4-add-the-interpreter-route)). During a build, a slower call is cut off. When a saved dashboard opens, your own timeout lets it show a useful message, such as "The analytics service is busy, try again", instead of loading until the whole request fails.
+**Filters.** Give the tool a parameter for each range or segment the user can filter by. A date range needs `from` and `to`. A count of days alone won't let the user choose both dates. Treat `""` and `null` as unset filters, and clamp limits to the supported range.
+
+**Results.** The full result goes to the browser, so include only the data the dashboard needs.
+
+- Return structured JSON. Convert numeric strings such as the results of `count(*)` and `sum(...)` to numbers, and use a consistent date format such as ISO strings.
+- Aggregate rows in the query and accept several ids per call. Scripts have limits on both result size and the number of calls. If you cap the rows, include a field such as `truncated` in the result.
+- If no rows match, keep the usual result shape and return an empty list in the same field. For example, `get_orders_by_day` returns `{ days: [] }`. Throwing an exception would show an error in the dashboard.
+- If the call fails, throw an `Error` with a stable `code` and a short message the model can act on, such as "Unknown column order_total". Keep internal details in the server logs. Throwing a boolean can leave the user with just "true" as the error message.
+
+**Access and timeouts.** Implement `execute` for both builds and saved dashboards.
+
+- Keep tools read-only. During a build, the dashboard model can call tools with the creator's `context` without asking for confirmation. Results go to the model provider, so keep them small or accept a limit parameter.
+- Use `context` to decide which records the user can read. The interpreter route passes it unchanged to `execute`. Of the context fields, only `userId` and `groupIds` go to OpenUI Cloud. Fields such as `accountId` stay on the app's server. Never take the user or account from `args`, because the browser can call any data tool with any arguments.
+- Honor `signal` on every call. Queries run each time a user opens the dashboard, and scripts can call any listed tool.
+- Set each source's timeout below both 60 seconds and the interpreter route's `timeoutMs` ([step 4](dashboards.md#4-add-the-interpreter-route)). Builds cut off slower calls. On a saved dashboard, this gives the tool time to report the cause before the entire request times out. For example, "The analytics service is busy. Try again."
+
+### When a data tool fails
+
+For a saved dashboard, check the [interpreter route's server log](dashboards.md#4-add-the-interpreter-route) for the tool's error message. If a script called the tool, the error also names the tool. Builds call tools directly, so log errors inside `execute` if you need more detail during a build.
+
+| What happened | What to do |
+| --- | --- |
+| The data source returns HTTP 401 or 403, or rejects the login | Check whether the credentials are valid and the tool's role can read the requested data. Ask the user to renew the credentials or grant read access as needed. Keep the role read-only. |
+| The data source returns HTTP 500, is busy, or doesn't respond | Test the connection from the server where the call failed. If it works only on the user's machine, check the deployed app's environment variables and whether the address points to a local service. |
+| The data source rejects a query, for example because a column is missing or a page is too large | Document the available columns or page limit in the tool's description and schema. Edit the affected section to correct the query. |
+| A tool times out (`tool_timeout`) | Optimize the query or cache its results before increasing the route's `timeoutMs`. |
+| A tool or script is missing (`tool_not_found` or `SCRIPT_NOT_FOUND`) | Check which name the dashboard calls. Restore the old name or edit the dashboard to use the replacement. If the tool never existed, remove its name from `instructions` and the agent's prompts. |
+| A script exceeds the limit on result size, tool calls, or execution time | Aggregate rows in the tool's query and accept multiple ids per call. Edit the dashboard to use the updated tool. |
+
+After the fix, open a dashboard that used the tool before the change. Its saved queries still use the original name, arguments, and result fields.
 
 ### Fixed and dynamic output
 
-Data tools come in two kinds, and the difference decides how the dashboard model works with them.
+With **fixed output**, the tool returns the same fields on every call. For example, [`get_orders_by_day`](dashboards.md#2-define-the-data-tools) always returns `days`. The dashboard model can plan from `output` alone, choose the arguments, and combine results in a script. An orders tool and a refunds tool, for example, can provide the two counts needed to calculate a refund rate.
 
-**A fixed output** has the same fields on every call, like `get_orders_by_day` in [dashboards.md](dashboards.md#2-define-the-data-tools). There's no query to write: the model picks the tools and their arguments, and can plan the whole dashboard from `output` alone. So make `output` a real result, with every field and realistic values, and return exactly that shape every time, because saved dashboards read those fields by name. Dashboards can answer only what these tools return, though the model can write a script that combines several, such as a refund rate from an orders tool and a refunds tool.
+With **dynamic output**, the query determines the fields. A SQL tool can answer questions you didn't anticipate, either on its own or alongside fixed-output tools. Keep [tool rounds](#tool-rounds) enabled so the dashboard model can run each query and check which columns it returns.
 
-**A dynamic output** depends on the query, as with a tool that runs SQL. The model can't know the columns from `output`, so it runs each query during the build and writes the dashboard from the real result. That's why tool rounds must stay on for these tools. Add one when users will ask questions you didn't plan for, next to the fixed tools or instead of them:
+This read-only Postgres tool accepts filter values as parameters.
 
 ```ts
 const querySchema = z.object({
@@ -63,63 +80,69 @@ const postgresQuery: DataTool<Context> = {
 };
 ```
 
-The description carries what the model can't see in the code:
-- the dialect, with a few functions it will need and what the database rejects, such as MySQL's `ONLY_FULL_GROUP_BY`;
-- how to pass values: as parameters, never written into the query, which also lets filters drive them;
-- what it returns, with an `output` example in the same wrapper;
-- the mistakes that cost the most, such as scanning a huge table without a time range.
+In the tool description, name the SQL dialect, useful functions, and restrictions such as MySQL's `ONLY_FULL_GROUP_BY`. Explain how to pass filter values as parameters and which fields the result contains. Use the same wrapper in `output`. Call out expensive operations, such as scanning the events table without a date range.
 
-The SQL comes from a model, so don't trust it to filter by account. Run it on a read-only connection or role limited to what `context` may see, and cap the rows.
+**Enforce account access in the database.** Run model-generated SQL on a read-only connection or role limited to the records the user's `context` allows. Cap the rows even if the generated query omits the limit.
 
-**How the dashboard model writes queries.** It handles complex ones, so leave them to it. From "which products are growing fastest this quarter?", it finds the tables and the values they use, joins them, compares this quarter with the last, ranks the results, and turns the filters it adds into query parameters. Then it runs each query on the real data and fixes the ones that fail. Builds go faster when tools return small results.
+Leave the SQL to the dashboard model. For "Which products are growing fastest this quarter?", the model can join tables, compare this quarter with the last, rank products, and turn filters into query parameters. During the build, it can test those queries against real data and correct errors. Small results keep builds fast.
 
 ### Tool rounds
 
-Before the model writes a dashboard, it explores the data and runs each query to check it against the real result. Each round of calls is a tool round, and `maxToolRounds` caps them at 20 by default. Leave them on for most apps, and always for tools with a dynamic output. Two settings in `defineDashboard` limit what the model runs and sees:
-- `maxToolRounds: 0`: the model calls no data tool directly, but still saves and runs its scripts. Use it when raw tool results must not go to the model provider but script results can.
-- `toolChoice: "none"`: the dashboard is built in one request, without running any tool or script. Use it when builds must be fast or no results at all may go to the model provider. Nothing is checked on real data before the dashboard is saved, so a wrong query shows up only when it opens.
+A tool round is one batch of calls the dashboard model makes to explore the data or check its queries. By default, `maxToolRounds` allows up to 20 rounds. Keep the default for most apps and always enable tool rounds for dynamic output.
 
-Use either setting only with fixed-output tools whose `output` matches the real result exactly, because the model plans its queries from that example.
+For fixed-output tools, `defineDashboard` has two ways to limit what runs during a build. Both rely on `output` matching the real result exactly.
+
+| Setting | What runs during the build | When to use it |
+| --- | --- | --- |
+| `maxToolRounds: 0` | The model can save and run scripts but can't call data tools directly. | You can share script results with the model provider but need to keep raw tool results private. |
+| `toolChoice: "none"` | One request builds the dashboard without running tools or scripts. | You need a fast build or can't send any results to the model provider. The first check against real data happens when the dashboard opens. |
 
 ### MCP servers
 
-To offer an MCP server's tools, pass a connected client as `mcp: { client, outputs }`. MCP tools rarely come with an example result, so give one in `outputs` for each tool dashboards use: it does the job `output` does on your own tools. Only tools marked `readOnlyHint` are offered unless `include` lists others. `connect: (context) => client` creates a client with the user's credentials. Pass an array for several servers.
+Pass a connected client as `mcp: { client, outputs }`. For each tool the dashboard uses, include an example result in `outputs`, just as you would in `output` for a local tool. MCP tools rarely supply one.
+
+By default, only tools marked `readOnlyHint` are available. Use `include` to list others. To connect with the user's credentials, supply `connect: (context) => client`. For several servers, pass an array.
 
 ### Keep tools working for saved dashboards
 
-A saved dashboard calls its tools by name every time it opens, often long after it was built:
-- Don't rename or remove a tool once users have dashboards, or their sections would fail. Keep the old name working, or edit the dashboards that use it. The same happens when an MCP server drops a tool.
-- Define the tools once, in `defineDashboard`, never per request. A dashboard needs the same tools when it opens as when it was built.
-- Point tools at sources the deployed app can reach. A tool that reads a local service works while you build, then fails for everyone else. Watch the sources' credentials too: one expired key fails every dashboard that reads that source, for every viewer.
+A saved dashboard calls its tools by name every time it opens, often long after the first build.
+
+- Define data tools once in `defineDashboard`. The same tools must be available during builds and when users open saved dashboards.
+- Before renaming or removing a tool, update the dashboards that use it or keep the old name working. This also applies when an MCP server drops a tool.
+- Check that the deployed app can reach each source and that its credentials are current. An expired key can affect every dashboard that uses that source.
 
 ## The agent's prompts and tools
 
 ### What goes in a prompt
 
-The agent writes the prompt for each dashboard, so good prompts are something to teach it, in two places: the `prompt` parameter's description on the create tool, which the model reads as it fills that field in, and the system prompt. `dashboards.tools()` already has the first. When you write your own create tool, add it yourself, as in [Writing your own tools](#writing-your-own-tools).
+The chat model writes the prompt for the dashboard model. Put guidance in the agent's system prompt and in the description of the create tool's `prompt` parameter. `dashboards.tools()` supplies the parameter description. Include it if you [write your own tools](#writing-your-own-tools).
 
-A good prompt says what to show, who it's for, and which data holds it. Name the tables, how they join, and which columns hold money or dates, rather than writing SQL: the dashboard model writes and checks the queries itself.
-- **Better:** "Refund trends for the support team. Orders and refunds are in the `orders` and `refunds` tables; refunds link to orders by `order_id`. They care most about refunds by reason."
-- **Worse:** "A line chart of refunds per day for the last 30 days, a pie chart by reason, and a date filter."
+Describe what the user wants to learn, who will use the dashboard, and where to find the data. Name the tables, join keys, and columns that hold amounts or dates. The dashboard model writes and checks the SQL.
 
-The dashboard model sees only the prompt, not the chat or other dashboards, so include the names, ids, and preferences from the conversation, any definition that isn't in `instructions`, and a description of any part of another dashboard to reuse. Leave out the title, which is passed separately, and numbers, which the dashboard loads. Leave out date ranges and filters unless the user asked for them. The same goes for prompts the app's own code passes to `dashboards.create()`.
+| Prompt | What the dashboard model can use |
+| --- | --- |
+| "Show refund trends for the support team, especially refunds by reason. Join `refunds` to `orders` on `order_id`." | The audience, the question, and the relationship between the tables |
+| "A line chart of refunds per day for the last 30 days, a pie chart by reason, and a date filter." | A layout and date range. Include these details when the user asks for them. |
 
-What the prompt requires is followed: "weekly, last quarter, without test accounts" is what the dashboard shows. What it leaves open, the dashboard model decides from the data: the time range, the grouping, the breakdowns and filters, and the charts. That's why intent works better than a layout.
+The dashboard model can't read the chat or other dashboards. Include relevant names, ids, preferences, and definitions missing from `instructions`. To reuse part of another dashboard, describe that part in the prompt. Pass the title separately and let the tools load the current values.
+
+Keep the user's constraints, such as "weekly, last quarter, without test accounts". Leave any unspecified date ranges, groupings, filters, and charts to the dashboard model. Use the same guidance when the app calls `dashboards.create()` directly.
 
 ### Let the agent look at the data first
 
-When dashboards use a query tool, give the agent its own tools to list the tables and run a small query. It then names the right tables and fields in its prompt, and asks only for what the data can show. Tools that only describe the data, such as a table list, can go to the agent alone; tools that load data go to dashboards too.
+If the dashboard uses a query tool, give the agent tools to list tables and run a small query. The agent can then name the right fields in the prompt and check whether the data can answer the user's question.
 
-The dashboard model still calls the data tools itself during the build, and that's expected: none of the agent's results reach it, so it checks every query again. A better prompt makes that shorter, and a thin one still works but takes longer.
+The agent can keep tools that only list tables or describe a schema. Share the tools that load data with the dashboard model. It checks queries during the build because it doesn't receive the agent's tool results.
 
 ### Writing your own tools
 
-Use `dashboards.tools()` unless it doesn't fit: to word the descriptions for the app, take more arguments, or run the app's code on each call, such as saving each dashboard in its own records. When you write them, keep three things:
-- the names `create_dashboard` and `edit_dashboard`, so the chat finds their results;
-- the response of `dashboards.create()` and `dashboards.edit()`, returned unchanged, so the renderer can read it;
-- the signed-in user's `context` on every call.
+Start with `dashboards.tools()`. Write your own tools if you need different descriptions, extra arguments, or app-specific actions such as saving each dashboard in the app's records.
 
-Your descriptions then replace the ones from `dashboards.tools()`, so carry over their guidance: when to create and when to edit, what to put in a prompt, and to say when a build fails. Start from this wording and adapt it to the app:
+- Keep the names `create_dashboard` and `edit_dashboard` so the chat can identify the results.
+- Return the responses from `dashboards.create()` and `dashboards.edit()` unchanged so the renderer can read them.
+- Pass the signed-in user's `context` on every call.
+
+Your descriptions replace the defaults. Tell the chat model when to create or edit a dashboard, what to include in the prompt, and how to explain a failed request.
 
 ```ts title="lib/dashboard-tools.ts"
 import { tool } from "ai";
@@ -130,17 +153,17 @@ import { dashboards } from "@/lib/openui";
 export const createDashboard = (context: Context) =>
   tool({
     description:
-      "Create a live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, " +
-      "use edit_dashboard. Returns once the dashboard is saved, or says why it couldn't be built: then say so and why. " +
-      "The user sees the dashboard, so reply in one short sentence.",
+      "Create a live dashboard only when the user asks for a new one. To change an existing dashboard, use edit_dashboard. " +
+      "The tool returns when the dashboard is saved or the build fails. If the build fails, tell the user why. " +
+      "If it succeeds, the user can see the dashboard, so reply in one short sentence.",
     inputSchema: z.object({
       title: z.string().min(1).describe('A short name for the dashboard, such as "Refunds by reason".'),
       prompt: z.string().min(1).describe(
-        "What the user wants to see and who it's for, and which data to use: the tables or events, and how they join. " +
-          "Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. " +
-          "The dashboard model sees only this prompt and the data, not the chat or other dashboards: include every name, id and preference " +
-          "from the conversation, and to reuse parts of another dashboard, describe them here. " +
-          "No numbers: the dashboard loads them. Leave out the title: it's passed separately.",
+        "Describe what the user wants to see and who it's for. Name the tables or events to use and explain how they relate. " +
+          "Include sections, charts, filters, queries, or date ranges only if the user requested them. " +
+          "The dashboard model can't read the chat or other dashboards. Include the relevant names, ids, and preferences " +
+          "from the conversation. Describe any part of another dashboard the user wants to reuse. " +
+          "Pass the title separately. Leave out metric values because the dashboard loads them from the data source.",
       ),
     }),
     execute: ({ title, prompt }, { abortSignal }) =>
@@ -148,4 +171,4 @@ export const createDashboard = (context: Context) =>
   });
 ```
 
-For `edit_dashboard`, describe `prompt` as the one change to make, written to stand alone, because the dashboard model sees the dashboard but not the chat. https://www.openui.com/docs/dashboards/add-to-your-agent shows all three tools written out.
+For `edit_dashboard`, ask for one change per `prompt`. Describe it in full, since the dashboard model can read the current dashboard but has no chat history. [Add dashboards to your agent](https://www.openui.com/docs/dashboards/add-to-your-agent) shows all three tools.

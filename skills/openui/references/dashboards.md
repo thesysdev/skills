@@ -1,45 +1,55 @@
 # Build with OpenUI Dashboards
 
-OpenUI Dashboards is the part of OpenUI Cloud that builds, stores, and serves live dashboards. On these pages, "a dashboard" means one made with it, not a page you code by hand or the Thesys Console.
+Use this when users want to create or edit live dashboards in chat. OpenUI Cloud builds and stores each dashboard. Users can reopen it, change filters, and refresh the data without another model call.
 
-Use this when the user wants an agent that builds dashboards from a chat request: a layout of charts, tables, metrics, and filters that loads fresh data every time it opens. The agent builds a dashboard once. The user then reopens, filters, and refreshes it without another model call.
+This guide covers [OpenUI Dashboards](https://www.openui.com/docs/dashboards). Hand-coded dashboard pages and the Thesys Console are outside its scope.
 
-Docs: https://www.openui.com/docs/dashboards. The server APIs are in `@openuidev/server` (`OpenUIClient`, `defineDashboard`, `openui.artifacts`), and the browser APIs are in `@openuidev/react-ui/cloud` (`OpenUICloudProvider`, `LiveArtifactRenderer`, `useArtifactList`). This page needs `@openuidev/server` 0.9.4 and `@openuidev/react-ui` 0.20.7 or later, because older versions use other field names in the browser hooks. Upgrade an app that has older ones before writing code. For a Python server, read [dashboards-python.md](dashboards-python.md) as well: the steps are the same, with Python names.
+| Where | Package | APIs |
+| --- | --- | --- |
+| Server | `@openuidev/server` 0.9.4 or later | `OpenUIClient`, `defineDashboard`, `openui.artifacts` |
+| Browser | `@openuidev/react-ui` 0.20.7 or later | `OpenUICloudProvider`, `LiveArtifactRenderer`, and `useArtifactList` from `@openuidev/react-ui/cloud` |
+
+Upgrade older versions before you start. Earlier browser hooks use different field names. For a Python server, follow these steps with [dashboards-python.md](dashboards-python.md).
 
 ## How it fits together
 
-1. **Set up:** the server defines dashboards once with a component library, a model, and data tools.
-2. **Generate:** the agent's `create_dashboard` tool, from `dashboards.tools()`, calls `dashboards.create()` with `{ stream: true }`, so the dashboard shows while it's being built. The first response arrives as soon as the dashboard has an id, and the renderer shows it building, with its steps. The last arrives once the dashboard is saved, and the agent returns it as the tool result. Without `stream`, the call resolves with that last response, once the dashboard is saved or failed.
-3. **Render:** the chat mounts `LiveArtifactRenderer` as soon as the tool call starts and passes it the tool result when it arrives, so the user sees the dashboard from the first moment of the build.
-4. **Load data:** each time the dashboard opens, the renderer sends its queries to an interpreter route on the app's server. The route runs the data tools, and generated scripts run in OpenUI's JS interpreter, which has no network or file access.
-5. **Edit:** the agent's `edit_dashboard` tool calls `dashboards.edit()` with the dashboard's id. Only the parts the prompt describes change.
-6. **Read:** the agent's `get_dashboard` tool calls `dashboards.get()` to see what a dashboard shows before explaining or changing it.
+The **chat model** reads the conversation and decides when to call the agent's dashboard tools. The **dashboard model** writes queries and chooses the layout and filters. Set it with `model` in `defineDashboard`. It can call data tools during the build to check its queries against real data.
 
-Two models are involved. The agent knows the user and the conversation, and decides when to create or edit a dashboard. The **dashboard model**, the `model` in `defineDashboard`, writes the queries, layout, and filters, and calls the data tools during the build to check its queries on real data. It never sees the chat or the agent's system prompt, only the prompt the agent writes, `instructions`, and the data tools, so anything it needs to know has to be in one of those.
+The dashboard model has no access to the chat or the agent's system prompt. Put business definitions in `instructions` and details from the conversation in the prompt the agent sends with each request.
+
+1. On the server, define the component library, dashboard model, and data tools once. For each request, use `dashboards.tools()` to give the agent three tools for the signed-in user.
+2. To create a dashboard, the agent calls `create_dashboard`, which runs `dashboards.create()`. With `stream: true`, the chat receives the dashboard id as soon as the build starts and the outcome when it finishes.
+3. Mount `LiveArtifactRenderer` when the tool call starts. Pass each response to the same renderer so the user can follow the build.
+4. Each time a user opens the dashboard, the renderer sends queries to the app's interpreter route. The server runs the data tools. OpenUI's JavaScript interpreter runs generated scripts without network or file access.
+5. Before explaining or changing a dashboard, the agent reads it with `get_dashboard` (`dashboards.get()`). To change it, `edit_dashboard` calls `dashboards.edit()` with the same id and a prompt describing the change.
 
 ## Start a new app
 
-When the user has no app yet, scaffold the dashboards example:
+Use the CLI to create a chat app that builds dashboards from public data.
 
 ```bash
 npx @openuidev/cli@latest create --example assistant-ui-dashboards
 ```
 
-It builds a chat app whose agent creates dashboards from public data. The chat and the dashboards both use `google/gemini-4-neon-free`, so it runs without credits; `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` change them. Have the user add the API key as in [new-app.md](new-app.md#3-get-the-api-key-before-building). This example keeps its key in `.env.local`, so run the command with `--file .env.local`. Then replace the example's data tools, `instructions` (or `preamble`), and agent system prompt with the user's domain. If the example sets `toolChoice: "none"`, remove it unless every new tool has a fixed output: with it, the dashboard model never runs a query before saving the dashboard.
+Both models default to `google/gemini-4-neon-free`, so you can try the app without credits. Set `OPENUI_MODEL` to change the chat model and `OPENUI_DASHBOARD_MODEL` to change the dashboard model.
 
-Give the app its own `appId` too, where the example creates its client in `src/lib/openui.ts`: `new OpenUIClient({ baseUrl, appId: "coffee-shop" })`. The example has no sign-in, so every app made from it uses the same demo user, and without an `appId` the saved list also shows dashboards that other apps made with the same account. Set it before the first dashboard is made, because dashboards made without it no longer show once it's there.
+1. Have the user [create the API key](new-app.md#3-get-the-api-key-before-building). The example reads `.env.local`, so pass `--file .env.local` to the key command.
+2. Set an `appId` in `src/lib/openui.ts` before creating the first dashboard. For example, use `new OpenUIClient({ baseUrl, appId: "coffee-shop" })`. The example uses a shared demo user without sign-in. Apps on the same account that omit `appId` can show each other's dashboards. Adding `appId` later hides dashboards created without it.
+3. Adapt the data tools, `instructions` (or `preamble`), and the agent's system prompt to the user's business. If the example sets `toolChoice: "none"`, remove it unless every tool has fixed output. That setting skips query checks during the build.
 
 ## Add dashboards to an existing app
 
-Get the API key first. Dashboards are built and stored in OpenUI Cloud, so they need `THESYS_API_KEY` even when the app's chat calls OpenAI, Anthropic, or Google directly with its own key. If the key is missing, ask the user how they want to create it, as in [quickstart.md](quickstart.md#4-api-key-before-any-build-or-integration-code), and wait for it before building: without it, every dashboard call fails with `missing_api_key`. The key is free to create, and so is the default dashboard model.
+Check for `THESYS_API_KEY` first. OpenUI Cloud builds and stores dashboards even when the chat uses its own OpenAI, Anthropic, or Google key. Without `THESYS_API_KEY`, dashboard calls fail with `missing_api_key`.
 
-Install the packages with the project's package manager:
+If the key is missing, ask the user [how they want to create it](quickstart.md#4-api-key-before-any-build-or-integration-code) and wait for the key before building. Both the key and the default dashboard model are free.
+
+Install the packages with the project's package manager.
 
 ```bash
 npm install @openuidev/server @openuidev/react-ui @openuidev/react-lang @openuidev/dashboard-library
 ```
 
-`@openuidev/react-ui` re-exports `@openuidev/react-headless`, so the app doesn't need to install it. If the app already lists it, upgrade it along with `react-ui`.
+`@openuidev/react-ui` re-exports `@openuidev/react-headless`. If the app already lists `react-headless` as a dependency, upgrade both packages together.
 
 ### 1. Define dashboards
 
@@ -64,15 +74,18 @@ export const dashboards = openui.defineDashboard({
 });
 ```
 
-- `library`: the library's JSON spec. `tools`, `mcp`, or both are required.
-- `model`: `provider/model`. Use `google/gemini-4-neon-free`, the recommended dashboard model, unless the user picks another. See https://www.openui.com/docs/gateway/models. This model is separate from the chat's, and needs its own way to pay: a provider key the user added (BYOK) covers only that provider's models. With an OpenAI key, for example, the chat can run on `openai/*`, but a paid `google/*` dashboard model still needs credits or a Google key. When the chat works and every dashboard fails, check this first ([models-and-credits.md](models-and-credits.md)).
-- `instructions`: the business context that goes with every build and edit: what the business does, who reads the dashboards, its terms and how key metrics are calculated, units, currency, calendar, and quirks in the data. Look for these in the app's UI text, enums, and schema, and ask the user about a definition you can't find, because the dashboard model would otherwise guess it. They're the same for every user, so leave out anything about one user or one request: that goes in the prompt.
-- `promptOptions`: how to build dashboards rather than what the business is. It has three fields: `preamble` (the prompt's opening line), `examples` (example dashboards in OpenUI Lang, as strings), and `additionalRules` (house rules, such as "Start every dashboard with a row of KPI cards"). Without it, OpenUI's defaults apply, so add it only when the user wants a different style. To build on the library's own `promptOptions`, pass `examples` and `additionalRules` by name: the whole object is refused.
-- `maxToolRounds` and `toolChoice`: how much the model may explore the data before it writes the dashboard. The defaults suit most apps, so read [Tool rounds](dashboards-tools.md#tool-rounds) before changing either.
-- `reasoningEffort`: how much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`. Use `"low"` unless the user picks another.
-- `OpenUIClient` also takes `apiKey`, `baseUrl`, and `appId` (separates apps that share one key). If you change `baseUrl`, set the same origin as `apiBaseUrl` on `OpenUICloudProvider`, or the browser looks for dashboards in the wrong place. Dashboards belong to the client's app: a client without `appId` only reaches dashboards made without one, so keep `appId` once users have dashboards made with it.
+- `library` takes the component library's JSON spec. Supply data tools through `tools`, `mcp`, or both.
+- `model` takes a [model id](https://www.openui.com/docs/gateway/models) in the form `provider/model`. Use `google/gemini-4-neon-free` unless the user chooses another dashboard model.
+- Use `instructions` for guidance that applies to every build and edit. Describe the business, who reads the dashboards, how to calculate key metrics, and which units, currency, and calendar to use. Include any quirks in the data. Check the app's UI text, enums, and schema first. Ask the user about missing definitions. Keep details specific to a user or request in the prompt.
+- `promptOptions` lets you change the default style. Use `preamble` for the opening line, `examples` for OpenUI Lang strings, and `additionalRules` for rules such as "Start every dashboard with a row of KPI cards". To reuse the library's options, pass `examples` and `additionalRules` by name. The API rejects the full library options object.
+- `maxToolRounds` and `toolChoice` control how the dashboard model explores the data. Keep the defaults for most apps. See [Tool rounds](dashboards-tools.md#tool-rounds) before changing either.
+- `reasoningEffort` accepts `"minimal"`, `"low"`, `"medium"`, or `"high"` on models that support it. Use `"low"` unless the user chooses another value.
 
-Generate the spec from a file that re-exports the library, and run it before `dev` and `build`:
+**If chat works but dashboard builds fail**, check the dashboard model's [credits or provider key](models-and-credits.md). A provider key (BYOK) covers only that provider's models. For example, an OpenAI key covers an `openai/*` chat model. A paid `google/*` dashboard model still needs credits or a Google key.
+
+`OpenUIClient` also accepts `apiKey`, `baseUrl`, and `appId`. If you set `baseUrl`, use the same origin for `apiBaseUrl` on `OpenUICloudProvider`. Keep `appId` consistent across requests. A client without `appId` can access only dashboards created without one.
+
+Re-export the library from a file in the app and generate its spec before both `dev` and `build`.
 
 ```ts title="lib/dashboard-library.ts"
 export { library } from "@openuidev/dashboard-library";
@@ -88,11 +101,11 @@ export { library } from "@openuidev/dashboard-library";
 }
 ```
 
-Start with `@openuidev/dashboard-library`. To use the app's own design system, build an OpenUI library ([component-library.md](component-library.md)), generate its spec the same way, and pass the same library to the renderer.
+Start with `@openuidev/dashboard-library`. If the app has its own design system, you can [build a component library](component-library.md), generate its spec the same way, and pass that library to the renderer.
 
 ### 2. Define the data tools
 
-A data tool is a server function that returns JSON:
+A data tool is a server function that returns JSON. Before writing one, read [Data tools](dashboards-tools.md#data-tools) for guidance on fixed results, SQL queries, MCP servers, and compatibility with saved dashboards.
 
 ```ts title="lib/data.ts"
 import type { DataTool } from "@openuidev/server";
@@ -132,26 +145,24 @@ export const dataTools: Record<string, DataTool<Context>> = {
 };
 ```
 
-Type the context with `defineDashboard<Context>()` and `DataTool<Context>`.
+Use the same `Context` type in `defineDashboard<Context>()` and `DataTool<Context>`.
 
-**Before you write the tools, read [Data tools](dashboards-tools.md#data-tools) in dashboards-tools.md.** The dashboard model knows a tool only by its description, parameters, and example output, so how you write them decides how good the dashboards are. That part covers describing a tool, SQL and other query tools, MCP servers, how much the model explores the data before it builds, and keeping saved dashboards working. These matter most:
-
-- Make `output` match the real result exactly, and say the unit of every number in the description. The model plans from both.
-- Return numbers as numbers and data as JSON. Text, or a number sent as a string, breaks charts.
-- Accept `""` and `null` for any filter, because that's how an unpicked filter arrives.
-- Keep tools read-only, and limit the data with `context`, never `args`: the browser can call any data tool with any arguments.
-- Don't rename or remove a tool once users have dashboards. A saved dashboard calls its tools by name every time it opens.
+- Match `output` to the actual result and include units in the description. In this example, revenue is in USD cents.
+- Return numbers as JSON numbers. Numeric strings can break charts and scripts.
+- Accept `""` and `null` for unset filters.
+- Keep tools read-only. Use `context` to limit which records a user can read. The browser can supply any values in `args`.
+- Keep tool names and result fields stable. Saved dashboards use both each time they open.
 
 ### 3. Give the agent the tools
 
-The dashboard tools run the build inside the chat request until the dashboard is saved, with or without `stream`, so the route needs a timeout long enough for it. `maxDuration` is how Vercel sets it; other hosts have their own setting:
+A build runs inside the chat request, even with streaming enabled. Allow enough time for the build to finish. On Vercel, set `maxDuration` on the chat route. Other hosts have their own timeout settings.
 
 ```ts title="app/api/chat/route.ts"
 // The dashboard tools run the build inside this request; give it time to finish.
 export const maxDuration = 300;
 ```
 
-`dashboards.tools()` returns `create_dashboard`, `edit_dashboard`, and `get_dashboard`, with descriptions tuned for the model. Build them per request with the signed-in user from the app's session, and pass every field the data tools read from `context`, such as `accountId` here. With the Vercel AI SDK, pass `stream: true` and the request's signal, and add them to the agent's tools:
+Call `dashboards.tools()` for each request. Pass the signed-in user's id and groups from the session, along with every field the data tools need, such as `accountId`. With the Vercel AI SDK, pass `stream: true` and the request's `signal`, then add the dashboard tools to the agent's existing tools.
 
 ```ts title="app/api/chat/route.ts"
 import { convertToModelMessages, stepCountIs, streamText } from "ai";
@@ -171,41 +182,50 @@ const result = streamText({
 });
 ```
 
-With `stream: true`, create and edit yield two responses:
-- the first as soon as the dashboard has an id ("Started…" for a new dashboard), so the renderer shows it building;
-- the last, "Created…", "Edited…", or "Couldn't…", once it's saved or failed.
+With `stream: true`, create and edit return two responses. The first includes the dashboard id ("Started…" for a new dashboard) so the renderer can show progress. The chat model reads the final response, which reports whether the build succeeded. Aborting the request's `signal` stops the build.
 
-The model reads the last one, which also says whether the build failed. `signal` stops a build when the chat request ends.
+If the framework can't stream tool output, omit `stream`. The call waits for the final response. Register each tool `t` with the framework the app uses.
 
-Frameworks that can't stream tool output take the tools without `stream`. The call resolves with the last response, once the dashboard is saved or failed, so it also says whether the build failed. For each tool `t`:
-- **LangChain or LangGraph:** `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`.
-- **Mastra:** `createTool({ id: t.name, description: t.description, inputSchema: t.inputSchema, execute: t.execute })`.
-- **OpenAI SDK:** declare `{ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }`. Answer each call with `{ role: "tool", tool_call_id, content: await tools[name].execute(JSON.parse(args)).catch((e) => e.message) }`. The `.catch` hands a thrown error to the model; without it, the error ends the chat request.
+- **LangChain or LangGraph.** Use `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`.
+- **Mastra.** Use `createTool({ id: t.name, description: t.description, inputSchema: t.inputSchema, execute: t.execute })`.
+- **OpenAI SDK.** Declare `{ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }`. Answer each call with `{ role: "tool", tool_call_id, content: await tools[name].execute(JSON.parse(args)).catch((e) => e.message) }`. The `.catch` passes thrown errors to the chat model so the chat can continue.
 
-What `execute` returns:
-- **create and edit:** OpenUI Cloud's response, followed by a one-line reply reminder for the model. The renderer reads the response and ignores the reminder.
-- **get:** the dashboard's `name`, `content`, and `isEditable` as JSON, read as the user. A dashboard they can't open throws `OpenUIApiError` with status 404.
+| Tool | What `execute` returns |
+| --- | --- |
+| `create_dashboard` and `edit_dashboard` | OpenUI Cloud's response and a one-line reminder for the chat model. The renderer ignores the reminder. A failed build returns a message. If the dashboard is busy, the tool throws `OpenUIApiError`. |
+| `get_dashboard` | The dashboard's `name`, `content`, and `isEditable` as JSON for the signed-in user. If the user can't open it, the tool throws `OpenUIApiError` with status 404. |
 
-A failed build returns its "Couldn't…" message. Other refusals, such as a busy dashboard, throw OpenUI Cloud's `OpenUIApiError` as is.
+Keep the existing chat model and tools. If the chat uses a paid Gateway model, it still needs [credits or a provider key](models-and-credits.md#no-credits-insufficient_balance) even when dashboards use the free model.
 
-Keep the agent's existing model and tools. If that model is a paid Gateway model and the user has no credits or provider key, it is refused: see [models-and-credits.md](models-and-credits.md#no-credits-insufficient_balance). The free model for dashboards is `google/gemini-4-neon-free`.
+Choose a stream format that [delivers tool results to the browser](artifacts.md#use-a-stream-that-carries-tool-results). Chat Completions SSE omits tool results.
 
-The tool result must reach the browser. Check the stream format in [artifacts.md](artifacts.md#use-a-stream-that-carries-tool-results): Chat Completions SSE does not carry tool results.
+#### When a build or edit fails
+
+Pass the tool result unchanged to the chat model. If the dashboard model declines a request, the agent should explain why and avoid retrying. For example, if none of the tools can supply the requested data, tell the user which data is missing.
+
+A failed build or edit may return only a message, with no error `type`. The wording can vary, so match the message to the cause below.
+
+| What happened | What to do |
+| --- | --- |
+| The message mentions credits, a limit, an API key, or the provider | Check which provider and model the dashboard uses. Follow the [API error guidance](../SKILL.md#send-api-errors-to-the-place-that-fixes-them) for that model. |
+| The model didn't produce a usable dashboard | Retry once. If the dashboard is too large for one response, start with a smaller dashboard and add one section per edit. You can also suggest a stronger dashboard model. |
+| A generated script still fails after a repair | If the message names a data tool, [check that tool](dashboards-tools.md#when-a-data-tool-fails) and fix any errors before rebuilding. |
+| The stream or connection ended early | Check whether the dashboard or edit was saved before retrying. If the connection drops at the same point in each build, check the chat route's timeout and increase it if needed. |
+| The server returned an internal error | Retry once. If the error persists, give the user the time of the failure and the dashboard id to report. |
+| The `openui` configuration is missing or invalid | Use `defineDashboard` to send the component library spec. Avoid calling the dashboard API directly. If the app already uses `defineDashboard`, upgrade `@openuidev/server` and regenerate the spec. |
 
 #### What the agent needs to know
 
-The tool descriptions carry the guidance the model needs:
-- create only when asked, and "it" means the latest dashboard;
-- describe what to show and who it's for, with no numbers, and leave the layout, queries, and filters to the dashboard model unless the user asked for them;
-- reply in one sentence.
+The descriptions in `dashboards.tools()` tell the chat model when to create or edit a dashboard. `create_dashboard` also lists the data tools from `defineDashboard`.
 
-`create_dashboard` also lists the data tools dashboards can show, taken from `defineDashboard`. The agent's system prompt needs little more about dashboards:
-- **Tell the agent not to list sections, charts, or filters unless the user asked for them**, and remove existing guidance that says to list them. The dashboard model builds what's listed and little else, so a layout the agent made up gives a thinner dashboard. A layout the user did ask for belongs in the prompt.
-- **Help the agent find older dashboards.** It knows the ids from its own chat only. To let users change a dashboard from an earlier one, give the agent a tool that lists the user's dashboards with `openui.artifacts.list`, passing the `userId` and `groupIds` from the session: without them, the call lists every dashboard in the org.
-- **Keep business terms in `instructions`**, because the dashboard model doesn't see the agent's system prompt.
-- **Ask for what to show and who it's for, not a layout.** The dashboard model sees only the prompt, not the chat, so the prompt has to carry every name, id, and preference from the conversation.
+- Create a dashboard only when the user asks for a new one. For a follow-up like "add a filter to it", edit the dashboard the agent most recently created or changed.
+- Describe what to show, who it's for, and which data to use. Include names, ids, and preferences from the conversation. Keep shared business definitions in `instructions`.
+- Leave the layout, sections, charts, queries, and filters to the dashboard model unless the user specifies them. Remove any instruction in the agent's system prompt that requires a list of sections or charts. That list can limit what the dashboard model includes.
+- After a successful build or edit, reply in one short sentence. If the request fails, tell the user what failed and why.
 
-[The agent's prompts and tools](dashboards-tools.md#the-agents-prompts-and-tools) in dashboards-tools.md has examples of good and bad prompts. Read it when dashboards use a query tool, because the agent then does better with its own tools to look at the data first, and when `dashboards.tools()` doesn't fit and you write the tools yourself.
+By default, the agent can refer only to dashboard ids in the current chat. To find dashboards from earlier chats, give it a tool that calls `openui.artifacts.list` with `userId` and `groupIds` from the session. Omitting `userId` lists dashboards across the org.
+
+See [The agent's prompts and tools](dashboards-tools.md#the-agents-prompts-and-tools) for prompt examples, ways to inspect the data before requesting a dashboard, and custom alternatives to `dashboards.tools()`.
 
 ### 4. Add the interpreter route
 
@@ -227,6 +247,8 @@ export async function POST(request: Request) {
     );
     return Response.json({ result });
   } catch (error) {
+    // The browser gets the error too, but only this line puts it in the server log.
+    if (!request.signal.aborted) console.error("[dashboards] data load failed", error);
     const known = error instanceof ToolExecutionError || error instanceof OpenUIApiError;
     return Response.json(
       {
@@ -241,30 +263,32 @@ export async function POST(request: Request) {
 }
 ```
 
-Without this route, dashboards render but load no data. Pass the same `context` here as to the agent's tools in [step 3](#3-give-the-agent-the-tools), with every field the data tools read: a missing `accountId` would leave a query without its account filter.
+The renderer calls this route to load data. Without it, the dashboard can display the layout but no data. Pass the same `context` as in [step 3](#3-give-the-agent-the-tools). For example, omitting `accountId` would leave the orders query without its account filter.
 
-`timeoutMs` (default 60000) sets the total time budget for a request, tools included. Set it a little above the slowest script with caches empty, and raise the route's own limit to match. Too low, and sections fail when a source is slow; too high, and a stuck source keeps a section loading. Builds don't use this setting.
+- **Errors.** Keep `console.error` in the route so you can trace a failed call on the server. Preserve the tool's `code` and user-facing `message`. If a section shows an error or no data, check the logs and [troubleshoot the data tool](dashboards-tools.md#when-a-data-tool-fails) before rebuilding the dashboard.
+- **Timeouts.** `timeoutMs` defaults to 60,000 milliseconds for the entire request, including tool calls. Set it just above the time the slowest script takes with empty caches. Allow at least that long on the route itself. This setting applies only to requests through the route. Builds call the tools separately.
+- **Version changes.** `ARTIFACT_VERSION_MISMATCH` means someone saved an edit while the dashboard was open. `LiveArtifactRenderer` uses this code to reload the dashboard automatically. If you use a different renderer, reload the dashboard when you receive this code.
 
 ### 5. Add the frontend token route and provider
 
 #### The API key and the frontend token
 
-The browser opens, lists, and shares dashboards by calling OpenUI Cloud directly, so it needs its own credential. For dashboards, the two work like this:
+The server uses an API key to call OpenUI Cloud. The browser uses a frontend token to open, list, and share dashboards as the signed-in user.
 
 | | API key | Frontend token |
 | --- | --- | --- |
-| Runs in | The app's server, as `THESYS_API_KEY` | The browser |
-| Acts as | Whichever user the call passes as `userId`, or the whole org when an `openui.artifacts` call passes none | The one user it was made for |
-| Used for | Creating and editing dashboards, loading their data, admin tools | Showing, listing, and sharing dashboards |
-| Lasts | Until it's revoked | 15 minutes, and the provider gets a new one by itself |
+| Where to use it | On the app's server as `THESYS_API_KEY` | In the browser |
+| Who it acts as | The user identified by `userId`, or the whole org for `openui.artifacts` calls without `userId` | The user the token was issued to |
+| What it does | Creates and edits dashboards, loads data, and runs admin operations | Displays, lists, and shares dashboards |
+| How long it lasts | Until revoked | 15 minutes |
 
-The API key works for every user, so anyone who has it can read and change every dashboard: never send it to the browser. A frontend token is safe there, because it's short-lived and can only do what its user can do.
+**Keep the API key on the server.** Anyone with the key can read and change dashboards across the org. A frontend token grants only the access its user has.
 
-The API key doesn't say which user is asking, so the app does, with the `userId` and `groupIds` from its own session. OpenUI Cloud has no user accounts to check them against, so use the same id everywhere. If the token is made with an email and the tools use a database id, nothing fails, but users can't open or list the dashboards they just made.
+OpenUI Cloud relies on the app to identify the user. Take `userId` and `groupIds` from the session and use the same values for the token and the server calls. If the token uses an email address and the tools use a database id, the dashboard can build successfully but be missing from the user's list.
 
 #### The route and the provider
 
-If the app already has a frontend token route, for example for Gateway conversations, use that one, and add `groupIds` if dashboards are shared with groups. Otherwise, add it:
+Reuse the app's frontend token route if it already has one for Gateway conversations. Include `groupIds` for dashboards shared with groups. If the app needs a route, add one like this.
 
 ```ts title="app/api/frontend-token/route.ts"
 import { OpenUIApiError } from "@openuidev/server";
@@ -288,7 +312,7 @@ export async function POST(request: Request) {
 }
 ```
 
-Return the token object unchanged. Wrap the part of the app that shows dashboards:
+Return the token object unchanged. `OpenUICloudProvider` reads `token` and `expires_at` from the response. Wrap the part of the app that displays dashboards in the provider.
 
 ```tsx title="app/providers.tsx"
 "use client";
@@ -300,11 +324,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
 }
 ```
 
-When the token route needs custom headers, such as an `Authorization` header, pass `token` as an async function that fetches the route and returns the token string.
+With a route URL, the provider caches the token. When a request arrives with less than a minute left on the token, the provider fetches a new one. If the route needs custom headers such as `Authorization`, you can pass an async function as `token`. The provider calls it on every request. Have the function return the token string and reuse it within the same session until a minute before `expires_at`.
+
+If a user switches accounts, clear any cached token and remount the provider for the new session. If a request returns HTTP 401, check that the token function can fetch a fresh token for the retry.
 
 ### 6. Render the tool result
 
-If the chat is `AgentInterface`, use `defineLiveArtifactRenderer({ library, interpreter })` from `@openuidev/react-ui/cloud/agent-interface`. Create it once, outside the component, and pass it in `artifactRenderers`: it handles everything in this step. In any other chat, render the tool's result yourself:
+For `AgentInterface`, import `defineLiveArtifactRenderer` from `@openuidev/react-ui/cloud/agent-interface`. Call `defineLiveArtifactRenderer({ library, interpreter })` once outside the component. Pass the result in `artifactRenderers` to handle the steps below.
+
+In other chats, render the tool result with `LiveArtifactRenderer`.
 
 ```tsx
 import { library } from "@openuidev/dashboard-library";
@@ -327,46 +355,57 @@ if (part.type === "tool-create_dashboard" || part.type === "tool-edit_dashboard"
 }
 ```
 
-- Mount the renderer as soon as the call starts. Without a `response`, it shows that the dashboard is on its way, so the user isn't left with an empty chat until the first response.
-- With the streamed tools, `output-available` fires for the first response and again for the last one. Keep `key={part.toolCallId}` so the same renderer gets each one.
-- Until the dashboard starts streaming, the renderer says what the build is doing: "Thinking…", then the tools it's calling by name, such as "Calling get_orders_by_day…", then "Building dashboard…".
-- Default: a card in the chat that opens the dashboard under it.
-- Side panel: pass the panel's element as `renderInHtmlElement`.
-- In place: `preview={false}`, for a full page or an app-managed panel.
-- `id` replaces `response` to open a saved dashboard.
-- Slots (`Preview`, `Chrome`, `ChromeTitle`, `EditedNotice`, `Content`, `Loading`, `Error`, …) are passed as children to change or replace each part. A slot you give children shows only those, so when you customize `Content`, keep `Pending`, `Loading`, and `Error` in it: without them, the dashboard shows nothing while it builds, loads, or fails. `useArtifactRenderer()` inside a slot returns `isStreaming`, `isFetching`, `error`, `retry`, `isOwner`, `isEditable`, and `justUpdated`.
-- Data sources: `enableProvenance` adds a Sources button and an inspect toggle to the bar. Clicking a number or a component shows the query behind it, its result, and the formula in between. By default, a source shows the tool's name and arguments. With a query tool, pass `describeSource` to the `Provenance` slot, so users see the SQL that ran.
-- An open dashboard checks for changes every 30s (`pollInterval` on `OpenUICloudProvider` or the renderer, at least 3s, `false` to turn off): a new version (a save, or an AI edit as it generates) streams in live with filters kept, a rename or access change updates the title, `isOwner` and `isEditable`, and a delete or unshare clears it, shows an error and drops it from lists (it comes back if shared again). Hide Edit and Share from `useArtifactRenderer().isEditable` so they react live.
-- `ThemeProvider` from `@openuidev/dashboard-library` sets `"light"` or `"dark"` mode. See [theming.md](theming.md) for the app's own theme.
+Mount the renderer when the call starts, even before `response` is available. As the build progresses, users see status updates such as "Thinking…", "Calling get_orders_by_day…", and "Building dashboard…". For streamed tools, `output-available` fires for both the first and final responses. Keep `key={part.toolCallId}` so the same renderer receives both.
 
-Save the tool result with the message. The card renders again when the chat reloads, with the latest version.
+Save the tool result with the message. When the chat reloads, the card links to the latest version of the dashboard. To open a saved dashboard directly, pass `id` in place of `response`.
+
+| Where to show the dashboard | How to render it |
+| --- | --- |
+| Below a card in the chat | Use the default preview. |
+| In a side panel | Pass the panel's element as `renderInHtmlElement`. |
+| On a full page or in a panel the app manages | Set `preview={false}`. |
+
+**Customize the renderer.** Pass slots such as `Preview`, `Chrome`, `ChromeTitle`, `EditedNotice`, and `Content` as children. Inside a slot, `useArtifactRenderer()` exposes `isStreaming`, `isFetching`, `error`, `retry`, `isOwner`, `isEditable`, and `justUpdated`.
+
+- A slot with custom children renders only those children. Keep `Pending`, `Loading`, and `Error` inside `Content` so users can see when a build starts, data loads, or a request fails.
+- The default bar includes a [Refresh button](#refresh-and-filters) in `@openuidev/react-ui` 0.20.8 or later. If you replace the children of `ChromeActions`, include `RefreshButton` and omit `ChromeLoader`. The button already shows "Loading data…". For a custom button, call `refresh()` from `useArtifactRenderer()`.
+- `enableProvenance` adds a Sources button and an inspect toggle to the bar. Selecting a value or component shows the query, result, and formula behind it. By default, each source shows the tool's name and arguments. For SQL tools, pass `describeSource` to the `Provenance` slot to show the query that ran.
+- Use `ThemeProvider` from `@openuidev/dashboard-library` for `"light"` or `"dark"` mode. See [theming.md](theming.md) for the app's theme.
+
+**Changes to an open dashboard.** The renderer checks for edits, renames, and access changes every 30 seconds. Set `pollInterval` on `OpenUICloudProvider` or the renderer to change the interval (at least 3,000 ms) or use `false` to turn off polling.
+
+- Edits stream into the open dashboard without clearing the user's filters.
+- A rename or a change in access updates the title, `isOwner`, and `isEditable`. Show Edit and Share only when `isEditable` is true.
+- If the dashboard is deleted or the user loses access, the renderer clears the dashboard, shows an error, and removes it from lists. The dashboard reappears if the user regains access.
 
 ## List, share, and manage saved dashboards
 
-Every dashboard is saved as soon as its build starts. To show users their saved dashboards, let them pin, rename, share, or delete one, or manage dashboards from the server, follow [dashboards-manage.md](dashboards-manage.md). It also covers who can do what.
+OpenUI Cloud saves a dashboard as soon as the build starts. If the first build fails, the next list refresh removes the dashboard. See [Manage OpenUI Dashboards](dashboards-manage.md) for permissions, list and sharing hooks, pinning, renaming, deletion, and server calls.
 
-## Auto-refresh and filters
+## Refresh and filters
 
-The dashboard model adds filters that fit the data by itself. When the user wants a particular filter or a refresh, put it in the `create_dashboard` prompt or an edit, for example "refresh the open tickets every minute" or "add a status filter". Filters and refreshes reload data through the interpreter route without a model call.
+Users can select **Refresh** in the dashboard bar (`@openuidev/react-ui` 0.20.8 or later). The dashboard keeps the current filters and displays the previous values while new data loads.
+
+The dashboard model chooses filters based on the data. If the user requests a specific filter, include it in the `create_dashboard` or `edit_dashboard` prompt, for example "add a status filter". Refreshing the data or changing a filter runs the queries without another model call.
 
 ## Rules
 
-- **Take `userId` and `groupIds` from the session**, never from the request body. Use opaque ids rather than emails, because user ids can appear in request URLs and logs. Pass the same values everywhere: `create`, `edit`, `get`, `interpreter.execute`, `createFrontendToken`, and any `openui.artifacts` call made for a user.
-- **Give the agent `get_dashboard` from `dashboards.tools()`, never `openui.artifacts.get`.** The model picks the id, so its reads must run as the signed-in user. `openui.artifacts` without a `userId` reads any dashboard in the org.
-- **A dashboard always has a user.** `create`, `edit`, `get`, and the interpreter refuse a context without `userId`. OpenUI Cloud answers a dashboard request from the API key alone with 400 `needs_user`.
-- **Treat the `create` and `edit` response as opaque.** Return it unchanged as the tool result, and pass it unchanged to `LiveArtifactRenderer`. Don't parse it or build it by hand.
-- **One edit at a time.** While a dashboard is being created or edited, `edit` throws `OpenUIApiError` with status 409; it isn't queued. The tool throws it. The AI SDK, LangChain and Mastra hand its message to the model; with the OpenAI SDK there's no framework, so catch it yourself. The model can then ask the user to try again. If a build or edit stopped partway, the dashboard is free again within 5 minutes. If a dashboard's first build failed, there's nothing to edit, so create a new one.
-- **Use one library on both sides.** The spec passed to `defineDashboard` and the `library` passed to the renderer must come from the same library and version. Regenerate the spec after changing the library.
-- **Keep `THESYS_API_KEY` on the server.** The browser uses only the frontend token. The user creates the key (see [SKILL.md](../SKILL.md#never-handle-api-keys)).
-- **Don't retry key and credit errors automatically.** A rejected provider key or missing credits fail the same way until someone fixes them, and a used-up free allowance until it resets, so a retry loop only adds failed requests. Show the error's `message`, which says what to fix and where, and follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them).
-- **Keep numbers out of prompts.** Dashboards load data through tools; numbers in a prompt go stale.
+- **Use the signed-in user's session.** Take `userId` and `groupIds` from the session, never the request body. Use opaque ids because they can appear in URLs and logs. Pass the same values to `create`, `edit`, `get`, `interpreter.execute`, `createFrontendToken`, and every `openui.artifacts` call made for the user.
+- **Give the agent `get_dashboard` from `dashboards.tools()`.** The chat model chooses the id, so reads must run as the signed-in user. Never give the agent `openui.artifacts.get`. Without `userId`, that call can read any dashboard in the org.
+- **Include `userId` in every dashboard context.** `create`, `edit`, `get`, and the interpreter reject a context without it. OpenUI Cloud returns 400 `needs_user` for dashboard requests with only the API key.
+- **Preserve the tool result.** Return the `create` or `edit` response unchanged and pass it to `LiveArtifactRenderer`. Don't parse or reconstruct it.
+- **Make one edit at a time.** During a build or edit, another `edit` throws `OpenUIApiError` with status 409. The AI SDK, LangChain, and Mastra pass the message to the chat model. With the OpenAI SDK, catch the error yourself. Ask the user to try again later. An interrupted build or edit releases the lock within 5 minutes. If the first build failed, create a new dashboard.
+- **Use the same library and version on both sides.** Generate the spec for `defineDashboard` from the library the renderer uses. Regenerate it when the library changes.
+- **Keep `THESYS_API_KEY` on the server.** The [user creates the key](../SKILL.md#never-handle-api-keys). The browser uses only the frontend token.
+- **Don't retry key or credit errors automatically.** Show the error's `message` and follow [SKILL.md](../SKILL.md#send-api-errors-to-the-place-that-fixes-them). Wait until the key or billing issue is resolved or the free allowance resets.
+- **Keep metric values out of prompts.** Use data tools to load current values.
 
 ## Verify
 
-1. The spec generates, and the app builds.
-2. Asking for a dashboard calls `create_dashboard` with a prompt that lists no sections, charts, or filters the user didn't ask for: the card appears at once, shows the build steps, then the dashboard fills in, and the chat route doesn't time out.
-3. The dashboard shows data, and the interpreter route returns `{ result }` with no errors in the server log.
-4. A follow-up ("add a table of the largest orders") calls `edit_dashboard` with the same id, and the open dashboard updates.
-5. After a reload, the chat shows the dashboard again, and it appears in `useArtifactList`.
-6. A second user can't open the first user's dashboard unless it's shared with them or one of their groups. A viewer can't rename, edit or delete it (403). Removing the share hides it from them on their next request and drops any pin they made through it.
-7. `get_dashboard` returns a dashboard for its owner and 404 for a user it isn't shared with. `openui.artifacts.list({ userId })` matches that user's `useArtifactList`.
+1. Generate the spec and build the app.
+2. Ask the agent to create a dashboard. Check the prompt passed to `create_dashboard`. It should specify sections, charts, or filters only if the user requested them. The card should appear immediately, show build progress, and load the dashboard before the chat route times out.
+3. Check that the dashboard shows data, the interpreter route returns `{ result }`, and the server log shows no errors.
+4. Ask the agent to "add a table of the largest orders". Check that `edit_dashboard` uses the same id and the open dashboard updates.
+5. Reload the chat. Check that the dashboard reappears in the message and in `useArtifactList`.
+6. Open the dashboard as a second user. They should need a direct or group share to view it. With view access only, renaming, editing, and deleting should return 403. Removing their only share should hide the dashboard on their next request and remove their pin.
+7. Check that `get_dashboard` returns the dashboard for its owner and 404 for a user without access. For the same user, compare `openui.artifacts.list({ userId })` with `useArtifactList`. Both lists should contain the same dashboards.
