@@ -121,7 +121,7 @@ Return the stream in the shape the chat UI already reads. Do not rewrite the eve
   setStreaming(false);
   ```
 - **An agent framework:** keep the framework's own stream (LangGraph events, the AI SDK's UI message stream).
-- Pass the request's abort signal to the model call, so a cancelled request stops generation.
+- Pass the request's abort signal to the model call, so cancelling also stops generation where the provider supports it. Some providers keep generating, so a cancelled request may still be charged in full.
 
 ## Keep conversation history
 
